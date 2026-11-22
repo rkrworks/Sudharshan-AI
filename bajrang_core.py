@@ -5558,6 +5558,11 @@ class NaturalLanguageFileEngine:
 
         cutoff_ts = time.time() - (days_filter * 86400) if days_filter else 0
 
+        filter_keywords = {"pdf", "video", "videos", "100mb", "over", "large", "files", "this", "week", "edited", "search", "matching"}
+        raw_terms = [w.strip("'\".") for w in q.split() if w.strip("'\".") not in filter_keywords]
+        query_terms = [t for t in raw_terms if len(t) > 0]
+
+        scored_matches = []
         for f in root.glob("*"):
             if f.is_file() and not f.name.startswith("."):
                 st = f.stat()
@@ -5567,16 +5572,25 @@ class NaturalLanguageFileEngine:
                     continue
                 if cutoff_ts and st.st_mtime < cutoff_ts:
                     continue
-                results.append({
+
+                fname_lower = f.name.lower()
+                score = 0
+                if query_terms:
+                    matched = [t for t in query_terms if t in fname_lower]
+                    if not matched:
+                        continue
+                    score = len(matched) * 10
+                    if q in fname_lower:
+                        score += 50
+                scored_matches.append((score, {
                     "name": f.name,
                     "path": str(f),
                     "size_bytes": st.st_size,
                     "modified_iso": datetime.datetime.fromtimestamp(st.st_mtime, tz=datetime.timezone.utc).isoformat(),
-                })
-                if len(results) >= 100:
-                    break
+                }))
 
-        return results
+        scored_matches.sort(key=lambda x: x[0], reverse=True)
+        return [m[1] for m in scored_matches[:100]]
 
     def explain_plan(self, plan: FileOperationPlan) -> str:
         lines = [
@@ -6189,6 +6203,7 @@ class BajrangEngine:
         session_id: Optional[str] = None,
         auto_confirm_actions: bool = False,
         _chained_internal: bool = False,
+        on_token: Optional[Callable[[str], None]] = None,
     ) -> AssistantTurn:
         target_session_id = session_id or self.current_session_id
         with self._turn_lock:
@@ -6685,7 +6700,11 @@ class BajrangEngine:
             if capture_screen or self.config.settings.get("attach_screen_context", False):
                 screenshot_b64, _ = self.adapter.capture_screen_base64()
 
-            turn = self.client.chat(user_prompt, desktop_context=self.adapter.get_desktop_context(), screenshot_b64=screenshot_b64)
+            if on_token:
+                turn, stream_telemetry = self.client.chat_stream(user_prompt, on_token=on_token)
+                turn.telemetry = stream_telemetry
+            else:
+                turn = self.client.chat(user_prompt, desktop_context=self.adapter.get_desktop_context(), screenshot_b64=screenshot_b64)
             turn.session_id = target_session_id
 
             if self.kill_switch.is_cancelled:

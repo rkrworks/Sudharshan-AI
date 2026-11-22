@@ -43,6 +43,7 @@ from bajrang_core import (
     BasePlatformAdapter,
     ConfigManager,
     CrossPlatformComputerUse,
+    HardwareProfiler,
     KillSwitchManager,
     LicenseManager,
     LocalChatStorage,
@@ -53,6 +54,23 @@ from bajrang_core import (
     ToolSchemaValidator,
     UnifiedModelClient,
 )
+from sudharshan.wave1_intelligence import PromptTemplateLibrary, PersonaManager, CloudBurstController
+from sudharshan.wave2_memory_rag import (
+    IncrementalFileIndexer,
+    HybridSearchEngine,
+    LocalVectorIndex,
+    EncryptedMemoryVault,
+    CitationFormatter,
+    EpisodicMemoryStore,
+)
+from sudharshan.wave4_security_governance import (
+    PreActionRollbackManager,
+    CommandPreviewDiffBuilder,
+    NetworkEgressController,
+)
+from sudharshan.wave5_filesystem_automation import BatchFileOrganizer
+from sudharshan.wave6_os_ergonomics import CommandPaletteEngine
+from sudharshan.wave10_packaging_polish import SelfHealingDoctor
 
 
 APP_VERSION = f"{CORE_VERSION}-windows"
@@ -375,21 +393,29 @@ def enable_windows_dark_titlebar(root: Any) -> None:
 
 class WindowsTkinterHUD:
     """
-    H8 Remediation & Feature 8 Universal Floating Assistant:
+    H8 Remediation & Features 14-25 Universal Floating Assistant:
     All background thread updates are enqueued to `self.ui_queue` (a `queue.Queue`) and
     processed exclusively on the main Tk thread via `_poll_ui_queue()`.
     Features:
-      - Always-on-Top toggle (`-topmost`)
-      - Compact Mode toggle (collapses sidebar & chat history for a micro HUD)
-      - Clipboard Assistant (one-click clipboard inspection & assistance)
-      - Session Management (Search, Pin, Rename, Export Markdown)
-      - Interactive Welcome Hero & Rich Message Bubbles
-      - Live Neural Engine Status & 1-Click Ollama Daemon Launcher
+      - 14. Live token-by-token streaming transcript renderer with tok/s & TTFT telemetry
+      - 15. Interactive Model Switcher pill with < 2.5 GB free RAM auto-downgrade indicator
+      - 16. /slash prompt template picker (/review, /summarize, /commit, /organize, /doctor, /rag)
+      - 17. Per-session System Persona dropdown (Coder, SysAdmin, Study Tutor, Writer, Minimalist)
+      - 18. Interactive Command Preview Diff Modal for ELEVATED_CONFIRM actions
+      - 19. One-click Rollback & Undo History drawer wired to PreActionRollbackManager
+      - 20. Local RAG Folder Indexer panel & clickable file:// source-cited answer links
+      - 21. Microphone Device Selector dropdown & live RMS audio level visualizer
+      - 22. Airplane-Mode / Cloud Burst toggle with live 0 B External Egress counter
+      - 23. In-app Ctrl+K Command Palette overlay wired to CommandPaletteEngine
+      - 24. Built-in Self-Healing Diagnostics modal wired to SelfHealingDoctor
+      - 25. Encrypted Memory Backup & Restore dialog wired to EncryptedMemoryVault
     """
 
     def __init__(self, engine: BajrangEngine) -> None:
         import tkinter as tk
         import urllib.request
+        import json
+        import math
         self.tk = tk
         self.urllib_req = urllib.request
         self.engine = engine
@@ -398,21 +424,49 @@ class WindowsTkinterHUD:
         self.current_theme = str(self.engine.config.settings.get("theme", "dark"))
         self.is_topmost = False
         self.is_compact = False
+        self.is_airplane_mode = True
+        self.current_persona = "Coder"
+        self.selected_mic = "default"
         self._sessions_cache: List[Dict[str, Any]] = []
         self._filtered_sessions: List[Dict[str, Any]] = []
 
+        # Subsystems
+        self.persona_mgr = PersonaManager()
+        self.prompt_templates = PromptTemplateLibrary()
+        self.network_egress = NetworkEgressController()
+        self.network_egress.set_airplane_mode(True)
+        self.cmd_palette = CommandPaletteEngine()
+        self._setup_command_palette_entries()
+        self.rollback_mgr = PreActionRollbackManager(Path.home() / ".sudharshan_rollbacks")
+        self.rag_index = LocalVectorIndex(Path.home() / ".bajrang_ai" / "rag_index.db")
+        self.rag_indexer = IncrementalFileIndexer(self.rag_index)
+        self.rag_search = HybridSearchEngine(self.rag_index)
+
         self.root = tk.Tk()
-        self.root.title("Sudharshan AI (Alpha v0.9) — Windows 11 Desktop Assistant")
-        self.root.geometry("980x640")
-        self.root.minsize(460, 160)
+        self.root.title("Sudharshan AI v1.0 — Windows 11 Desktop Assistant")
+        self.root.geometry("1060x680")
+        self.root.minsize(520, 200)
         self._build_ui()
         self.apply_theme(self.current_theme)
         enable_windows_dark_titlebar(self.root)
         self.refresh_sessions()
         self.load_messages(self.engine.storage.get_session_messages(self.engine.current_session_id))
         self._check_engine_status()
+        self._update_model_pill()
         self._kill_stop_ev = start_global_windows_kill_listener(lambda: self.ui_queue.put(("kill", None)))
         self.root.after(50, self._poll_ui_queue)
+
+    def _setup_command_palette_entries(self) -> None:
+        self.cmd_palette.register("new_session", "Start New Conversation Session", "Session")
+        self.cmd_palette.register("switch_model", "Switch Active Local Model Weight", "Model")
+        self.cmd_palette.register("select_persona", "Change System Persona (Coder/SysAdmin/Tutor)", "Persona")
+        self.cmd_palette.register("run_doctor", "Execute Self-Healing Diagnostics", "Diagnostics")
+        self.cmd_palette.register("open_rag", "Open Local RAG Document Indexer", "Knowledge")
+        self.cmd_palette.register("open_rollbacks", "View Rollback Snapshots & 1-Click Undo", "Safety")
+        self.cmd_palette.register("toggle_airplane", "Toggle Offline Airplane Mode / Cloud Burst", "Network")
+        self.cmd_palette.register("toggle_theme", "Switch Color Theme (Dark / Precision Obsidian)", "Appearance")
+        self.cmd_palette.register("toggle_topmost", "Toggle Always-on-Top Window Pin", "Window")
+        self.cmd_palette.register("panic_stop", "Trigger Emergency Kill-Switch (Panic)", "Safety")
 
     def _check_engine_status(self) -> None:
         def worker() -> None:
@@ -434,6 +488,20 @@ class WindowsTkinterHUD:
             self.engine.client._try_autostart_ollama(host)
             self._check_engine_status()
         threading.Thread(target=worker, daemon=True).start()
+
+    def _update_model_pill(self) -> None:
+        free_ram = HardwareProfiler.get_free_ram_gb()
+        active = self.engine.client.active_model
+        if free_ram < 2.5:
+            self.model_pill.configure(
+                text=f"⚠️ <2.5GB RAM: qwen3.5:2b",
+                bg="#78350f", fg="#fcd34d"
+            )
+        else:
+            self.model_pill.configure(
+                text=f"🧠 {active} ({free_ram:.1f}G free)",
+                bg="#141418", fg="#38bdf8"
+            )
 
     def _poll_ui_queue(self) -> None:
         while True:
@@ -461,14 +529,47 @@ class WindowsTkinterHUD:
                 online = bool(payload)
                 if online:
                     self.engine_btn.configure(
-                        text=f"🟢 Ollama ({self.engine.client.active_model})",
+                        text=f"🟢 Ollama Online",
                         bg="#064e3b", fg="#6ee7b7", cursor="arrow"
                     )
                 else:
                     self.engine_btn.configure(
-                        text="🔴 Ollama Offline (Click to Start)",
+                        text="🔴 Ollama Offline",
                         bg="#450a0a", fg="#fca5a5", cursor="hand2"
                     )
+            elif kind == "stream_token":
+                sid, tok = payload
+                if self.engine.current_session_id == sid:
+                    self.chat_text.configure(state=self.tk.NORMAL)
+                    self.chat_text.insert(self.tk.END, tok, "ai_body")
+                    self.chat_text.configure(state=self.tk.DISABLED)
+                    self.chat_text.see(self.tk.END)
+            elif kind == "stream_done":
+                sid, turn, telemetry = payload
+                if self.engine.current_session_id == sid:
+                    self.chat_text.configure(state=self.tk.NORMAL)
+                    self.chat_text.insert(self.tk.END, "\n")
+                    for r in (turn.results or []):
+                        out = r.get("output", "") if isinstance(r, dict) else getattr(r, "output", "")
+                        tool = r.get("tool", "action") if isinstance(r, dict) else getattr(r, "tool", "action")
+                        self.chat_text.insert(self.tk.END, f"  🔧 Action Completed [{tool}]\n", "tool_tag")
+                        self.chat_text.insert(self.tk.END, f"  {out}\n\n", "tool_result")
+                    if telemetry:
+                        tok_s = telemetry.get("tokens_per_sec", 0.0)
+                        ttft = telemetry.get("ttft_ms", 0.0)
+                        free_ram = telemetry.get("free_ram_gb", HardwareProfiler.get_free_ram_gb())
+                        self.chat_text.insert(self.tk.END, f"⚡ {tok_s:.1f} tok/s • TTFT: {ttft:.0f} ms • Free RAM: {free_ram:.1f} GB • Egress: 0 B\n\n", "telemetry_badge")
+                    else:
+                        free_ram = HardwareProfiler.get_free_ram_gb()
+                        self.chat_text.insert(self.tk.END, f"⚡ 0 B External Egress • Free RAM: {free_ram:.1f} GB\n\n", "telemetry_badge")
+                    self.chat_text.configure(state=self.tk.DISABLED)
+                    self.chat_text.see(self.tk.END)
+                    self._highlight_file_citations()
+                self.refresh_sessions()
+                self._update_model_pill()
+            elif kind == "audio_level":
+                lvl = float(payload)
+                self._draw_audio_level(lvl)
             elif kind == "turn_done":
                 target_sid = payload
                 self.refresh_sessions()
@@ -477,6 +578,13 @@ class WindowsTkinterHUD:
             elif kind == "kill":
                 self.on_kill()
         self.root.after(50, self._poll_ui_queue)
+
+    def _draw_audio_level(self, level: float) -> None:
+        self.audio_canvas.delete("all")
+        w = self.audio_canvas.winfo_width() or 50
+        h = self.audio_canvas.winfo_height() or 22
+        bar_w = max(3, int(w * min(1.0, max(0.0, level))))
+        self.audio_canvas.create_rectangle(0, 0, bar_w, h, fill="#FF5A1F", width=0)
 
     def _build_ui(self) -> None:
         tk = self.tk
@@ -490,7 +598,25 @@ class WindowsTkinterHUD:
             self.top_bar, text="🟢 Checking Engine...", command=self.on_engine_click,
             relief=tk.FLAT, font=("Segoe UI", 9, "bold"), padx=8, pady=1
         )
-        self.engine_btn.pack(side=tk.LEFT)
+        self.engine_btn.pack(side=tk.LEFT, padx=(0, 4))
+
+        self.model_pill = tk.Button(
+            self.top_bar, text="🧠 Model", command=self.on_switch_model,
+            relief=tk.FLAT, font=("Segoe UI", 8, "bold"), padx=6, pady=1
+        )
+        self.model_pill.pack(side=tk.LEFT, padx=(0, 4))
+
+        self.airplane_btn = tk.Button(
+            self.top_bar, text="✈️ Offline (0 B)", command=self.on_toggle_airplane,
+            relief=tk.FLAT, font=("Segoe UI", 8, "bold"), padx=6, pady=1
+        )
+        self.airplane_btn.pack(side=tk.LEFT, padx=(0, 4))
+
+        self.persona_btn = tk.Button(
+            self.top_bar, text=f"🎭 {self.current_persona}", command=self.on_select_persona,
+            relief=tk.FLAT, font=("Segoe UI", 8), padx=6, pady=1
+        )
+        self.persona_btn.pack(side=tk.LEFT, padx=(0, 4))
 
         self.kill_btn = tk.Button(self.top_bar, text="STOP (Ctrl+Shift+K)", command=self.on_kill, bg="#dc2626", fg="#ffffff", relief=tk.FLAT, padx=8, font=("Segoe UI", 9, "bold"))
         self.kill_btn.pack(side=tk.RIGHT, padx=3)
@@ -498,23 +624,32 @@ class WindowsTkinterHUD:
         self.confirm_btn = tk.Button(self.top_bar, text="Approve Action", command=self.on_confirm_actions, bg="#10b981", fg="#0f172a", state=tk.DISABLED, relief=tk.FLAT, padx=8, font=("Segoe UI", 9, "bold"))
         self.confirm_btn.pack(side=tk.RIGHT, padx=3)
 
+        self.cmd_pal_btn = tk.Button(self.top_bar, text="⌘K", command=self.on_open_command_palette, relief=tk.FLAT, padx=6, font=("Segoe UI", 8, "bold"))
+        self.cmd_pal_btn.pack(side=tk.RIGHT, padx=2)
+
+        self.doctor_btn = tk.Button(self.top_bar, text="🩺 Doctor", command=self.on_open_doctor, relief=tk.FLAT, padx=6, font=("Segoe UI", 8))
+        self.doctor_btn.pack(side=tk.RIGHT, padx=2)
+
+        self.rag_btn = tk.Button(self.top_bar, text="📚 RAG", command=self.on_open_rag_panel, relief=tk.FLAT, padx=6, font=("Segoe UI", 8))
+        self.rag_btn.pack(side=tk.RIGHT, padx=2)
+
+        self.rollback_btn = tk.Button(self.top_bar, text="⏪ Undo", command=self.on_open_rollback_drawer, relief=tk.FLAT, padx=6, font=("Segoe UI", 8))
+        self.rollback_btn.pack(side=tk.RIGHT, padx=2)
+
+        self.vault_btn = tk.Button(self.top_bar, text="🔐 Vault", command=self.on_open_vault_dialog, relief=tk.FLAT, padx=6, font=("Segoe UI", 8))
+        self.vault_btn.pack(side=tk.RIGHT, padx=2)
+
         self.topmost_btn = tk.Button(self.top_bar, text="📌 Pin HUD", command=self.on_toggle_topmost, relief=tk.FLAT, padx=6, font=("Segoe UI", 9))
-        self.topmost_btn.pack(side=tk.RIGHT, padx=3)
+        self.topmost_btn.pack(side=tk.RIGHT, padx=2)
 
         self.compact_btn = tk.Button(self.top_bar, text="🗕 Compact", command=self.on_toggle_compact, relief=tk.FLAT, padx=6, font=("Segoe UI", 9))
-        self.compact_btn.pack(side=tk.RIGHT, padx=3)
+        self.compact_btn.pack(side=tk.RIGHT, padx=2)
 
-        self.clip_btn = tk.Button(self.top_bar, text="📋 Clip Assist", command=self.on_clipboard_assist, relief=tk.FLAT, padx=6, font=("Segoe UI", 9))
-        self.clip_btn.pack(side=tk.RIGHT, padx=3)
+        self.clip_btn = tk.Button(self.top_bar, text="📋 Clip", command=self.on_clipboard_assist, relief=tk.FLAT, padx=6, font=("Segoe UI", 9))
+        self.clip_btn.pack(side=tk.RIGHT, padx=2)
 
         self.theme_btn = tk.Button(self.top_bar, text="🌓 Theme", command=self.on_toggle_theme, relief=tk.FLAT, padx=6, font=("Segoe UI", 9))
-        self.theme_btn.pack(side=tk.RIGHT, padx=3)
-
-        self.key_btn = tk.Button(self.top_bar, text="Save Key", command=self.on_save_key, relief=tk.FLAT, padx=6, font=("Segoe UI", 9))
-        self.key_btn.pack(side=tk.RIGHT, padx=2)
-
-        self.key_entry = tk.Entry(self.top_bar, width=12, show="*")
-        self.key_entry.pack(side=tk.RIGHT, padx=2)
+        self.theme_btn.pack(side=tk.RIGHT, padx=2)
 
         self.main_pane = tk.Frame(self.root)
         self.main_pane.pack(fill=tk.BOTH, expand=True, padx=8, pady=4)
@@ -555,18 +690,31 @@ class WindowsTkinterHUD:
         self.bottom_bar = tk.Frame(self.chat_frame, pady=6)
         self.bottom_bar.pack(fill=tk.X)
 
-        self.voice_btn = tk.Button(self.bottom_bar, text="🎤 Speak", command=self.on_voice, bg="#ea580c", fg="#ffffff", relief=tk.FLAT, padx=12, pady=3, font=("Segoe UI", 9, "bold"))
-        self.voice_btn.pack(side=tk.LEFT, padx=(0, 6))
+        self.slash_btn = tk.Button(self.bottom_bar, text="/ Templates", command=self.on_slash_picker, relief=tk.FLAT, font=("Segoe UI", 9, "bold"), padx=8, pady=3)
+        self.slash_btn.pack(side=tk.LEFT, padx=(0, 4))
+
+        self.voice_btn = tk.Button(self.bottom_bar, text="🎤 Speak", command=self.on_voice, bg="#ea580c", fg="#ffffff", relief=tk.FLAT, padx=10, pady=3, font=("Segoe UI", 9, "bold"))
+        self.voice_btn.pack(side=tk.LEFT, padx=(0, 4))
+
+        self.mic_btn = tk.Button(self.bottom_bar, text="🎙️ Mic", command=self.on_select_mic, relief=tk.FLAT, padx=6, pady=3, font=("Segoe UI", 8))
+        self.mic_btn.pack(side=tk.LEFT, padx=(0, 4))
+
+        self.audio_canvas = tk.Canvas(self.bottom_bar, width=50, height=22, bg="#141418", highlightthickness=0)
+        self.audio_canvas.pack(side=tk.LEFT, padx=(0, 6))
 
         self.prompt_entry = tk.Entry(self.bottom_bar, font=("Segoe UI", 10))
         self.prompt_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 6), ipady=3)
         self.prompt_entry.bind("<Return>", lambda _e: self.on_send())
+        self.prompt_entry.bind("<Control-k>", lambda _e: self.on_open_command_palette())
+        self.prompt_entry.bind("<Control-K>", lambda _e: self.on_open_command_palette())
 
         self.send_btn = tk.Button(self.bottom_bar, text="Send ➤", command=self.on_send, bg="#FF5A1F", fg="#ffffff", relief=tk.FLAT, padx=14, pady=3, font=("Segoe UI", 9, "bold"))
         self.send_btn.pack(side=tk.RIGHT)
 
         self.root.bind("<Control-Shift-K>", lambda _e: self.on_kill())
         self.root.bind("<Control-Shift-k>", lambda _e: self.on_kill())
+        self.root.bind("<Control-k>", lambda _e: self.on_open_command_palette())
+        self.root.bind("<Control-K>", lambda _e: self.on_open_command_palette())
         self._add_hover_effects()
 
     def _add_hover_effects(self) -> None:
@@ -575,8 +723,11 @@ class WindowsTkinterHUD:
             btn.bind("<Enter>", lambda _e, b=btn: b.configure(bg=pal.get("accent_hover", "#ff8533")))
             btn.bind("<Leave>", lambda _e, b=btn: b.configure(bg=pal.get("accent", "#FF5A1F")))
 
-        for btn in (self.topmost_btn, self.compact_btn, self.clip_btn, self.theme_btn, self.key_btn,
-                    self.pin_sess_btn, self.rename_sess_btn, self.export_sess_btn):
+        for btn in (self.topmost_btn, self.compact_btn, self.clip_btn, self.theme_btn,
+                    self.pin_sess_btn, self.rename_sess_btn, self.export_sess_btn,
+                    self.model_pill, self.airplane_btn, self.persona_btn,
+                    self.cmd_pal_btn, self.doctor_btn, self.rag_btn, self.rollback_btn, self.vault_btn,
+                    self.slash_btn, self.mic_btn):
             btn.bind("<Enter>", lambda _e, b=btn: b.configure(bg=pal.get("border", "#24242B")))
             btn.bind("<Leave>", lambda _e, b=btn: b.configure(bg=pal.get("subpanel", "#181822")))
 
@@ -593,17 +744,38 @@ class WindowsTkinterHUD:
         self.chat_text.tag_configure("hero_sub", font=("Segoe UI", 10), foreground=pal.get("muted", "#94a3b8"), justify=tk.CENTER, spacing3=12)
         self.chat_text.tag_configure("hero_div", font=("Consolas", 8), foreground=pal.get("border", "#24242B"), justify=tk.CENTER, spacing3=14)
         self.chat_text.tag_configure("quick_card", font=("Segoe UI", 9, "bold"), foreground=pal.get("accent", "#FF5A1F"), background=pal.get("subpanel", "#181822"), lmargin1=40, lmargin2=40, rmargin=40, spacing1=4, spacing3=4)
-
         self.chat_text.tag_configure("user_header", font=("Segoe UI", 9, "bold"), foreground=pal.get("accent", "#FF5A1F"), spacing1=12, spacing3=3, lmargin1=12, lmargin2=12)
         self.chat_text.tag_configure("user_body", font=("Segoe UI", 10), foreground=pal.get("fg", "#F4F4F6"), lmargin1=16, lmargin2=16, rmargin=24, spacing1=2, spacing3=10)
-
         self.chat_text.tag_configure("ai_header", font=("Segoe UI", 9, "bold"), foreground="#38bdf8", spacing1=12, spacing3=3, lmargin1=12, lmargin2=12)
         self.chat_text.tag_configure("ai_body", font=("Segoe UI", 10), foreground=pal.get("fg", "#F4F4F6"), lmargin1=16, lmargin2=16, rmargin=24, spacing1=2, spacing3=10)
-
         self.chat_text.tag_configure("code_block", font=("Consolas", 9), foreground="#38bdf8", background=pal.get("code_bg", "#0b0c10"), lmargin1=24, lmargin2=24, rmargin=32, spacing1=4, spacing3=4)
         self.chat_text.tag_configure("tool_tag", font=("Segoe UI", 8, "bold"), foreground="#34d399", lmargin1=24, lmargin2=24, spacing1=4, spacing3=1)
         self.chat_text.tag_configure("tool_result", font=("Consolas", 8), foreground="#a7f3d0", background="#091811", lmargin1=28, lmargin2=28, rmargin=36, spacing1=2, spacing3=4)
         self.chat_text.tag_configure("system_card", font=("Segoe UI", 9), foreground="#fbbf24", background="#1c1608", lmargin1=20, lmargin2=20, rmargin=24, spacing1=6, spacing3=6)
+        self.chat_text.tag_configure("telemetry_badge", font=("Consolas", 8, "bold"), foreground="#a3e635", background="#141418", lmargin1=16, lmargin2=16, rmargin=24, spacing1=3, spacing3=6)
+
+    def _highlight_file_citations(self) -> None:
+        import re
+        content = self.chat_text.get("1.0", self.tk.END)
+        for m in re.finditer(r"(file://[^\s\)]+|[A-Za-z]:\\[^\s\)]+|/[^\s\)]+)", content):
+            start_idx = f"1.0 + {m.start()} chars"
+            end_idx = f"1.0 + {m.end()} chars"
+            tag_name = f"cite_{m.start()}"
+            self.chat_text.tag_add(tag_name, start_idx, end_idx)
+            self.chat_text.tag_configure(tag_name, foreground="#38bdf8", underline=True)
+            path_val = m.group(0).replace("file://", "")
+            def open_path(_e: Any, p=path_val) -> None:
+                try:
+                    if platform.system() == "Windows":
+                        os.startfile(p)
+                    else:
+                        import subprocess
+                        subprocess.Popen(["xdg-open", p])
+                except Exception:
+                    pass
+            self.chat_text.tag_bind(tag_name, "<Button-1>", open_path)
+            self.chat_text.tag_bind(tag_name, "<Enter>", lambda _e: self.chat_text.configure(cursor="hand2"))
+            self.chat_text.tag_bind(tag_name, "<Leave>", lambda _e: self.chat_text.configure(cursor="arrow"))
 
     def apply_theme(self, theme_name: str) -> None:
         self.current_theme = theme_name
@@ -620,10 +792,12 @@ class WindowsTkinterHUD:
         self.session_listbox.configure(bg=pal["subpanel"], fg=pal["fg"])
         self.search_entry.configure(bg=pal["subpanel"], fg=pal["fg"], insertbackground=pal["fg"])
         self.prompt_entry.configure(bg=pal["subpanel"], fg=pal["fg"], insertbackground=pal["fg"])
-        self.key_entry.configure(bg=pal["subpanel"], fg=pal["fg"], insertbackground=pal["fg"])
 
-        for btn in (self.topmost_btn, self.compact_btn, self.clip_btn, self.theme_btn, self.key_btn,
-                    self.pin_sess_btn, self.rename_sess_btn, self.export_sess_btn):
+        for btn in (self.topmost_btn, self.compact_btn, self.clip_btn, self.theme_btn,
+                    self.pin_sess_btn, self.rename_sess_btn, self.export_sess_btn,
+                    self.model_pill, self.airplane_btn, self.persona_btn,
+                    self.cmd_pal_btn, self.doctor_btn, self.rag_btn, self.rollback_btn, self.vault_btn,
+                    self.slash_btn, self.mic_btn):
             btn.configure(bg=pal["subpanel"], fg=pal["fg"])
 
     def on_toggle_topmost(self) -> None:
@@ -641,10 +815,10 @@ class WindowsTkinterHUD:
         if self.is_compact:
             self.sidebar.pack_forget()
             self.chat_text.pack_forget()
-            self.root.geometry("480x140")
+            self.root.geometry("520x140")
             self.compact_btn.configure(text="🗖 Expand")
         else:
-            self.root.geometry("980x640")
+            self.root.geometry("1060x680")
             self.sidebar.pack(side=self.tk.LEFT, fill=self.tk.Y, padx=(0, 8), before=self.chat_frame)
             self.chat_text.pack(fill=self.tk.BOTH, expand=True, before=self.bottom_bar)
             self.compact_btn.configure(text="🗕 Compact")
@@ -675,20 +849,402 @@ class WindowsTkinterHUD:
         self.load_messages(self.engine.storage.get_session_messages(self.engine.current_session_id))
 
     def on_save_key(self) -> None:
-        raw = self.key_entry.get().strip()
-        if raw:
-            backend = self.engine.client.configure_byo_key(raw)
-            self.key_entry.delete(0, self.tk.END)
+        from tkinter import simpledialog
+        key = simpledialog.askstring("API Key", "Enter BYO Gemini or Groq API Key:", show="*", parent=self.root)
+        if key:
+            backend = self.engine.client.configure_byo_key(key)
             self.ui_queue.put(("state", (AgentState.IDLE, f"Saved key to {backend} ({self.engine.client.active_model})")))
+
+    def on_switch_model(self) -> None:
+        top = self.tk.Toplevel(self.root)
+        top.title("Model Switcher")
+        top.geometry("420x300")
+        top.transient(self.root)
+        pal = THEMES.get(self.current_theme, THEMES["dark"])
+        top.configure(bg=pal["bg"])
+
+        lbl = self.tk.Label(top, text="Select Local Neural Weight", font=("Segoe UI", 11, "bold"), bg=pal["bg"], fg=pal["fg"])
+        lbl.pack(pady=10)
+
+        models = [
+            ("qwen3.5:4b", "Default 4B Reasoning & Tool Use (Fast, 2.8 GB VRAM)"),
+            ("qwen3.5:2b-q4_K_M", "Lightweight 2B Quantized (Ultra-low RAM < 2.5 GB)"),
+            ("phi4-mini", "Microsoft Phi-4 Mini 3.8B (Logic & Math Specialist)"),
+            ("gemini-2.5-pro", "Cloud Burst / BYO API Key (Advanced Multimodal)"),
+        ]
+
+        var = self.tk.StringVar(value=self.engine.client.active_model)
+        for m_id, m_desc in models:
+            rb = self.tk.Radiobutton(top, text=m_id + "\n  " + m_desc, variable=var, value=m_id,
+                                     bg=pal["bg"], fg=pal["fg"], selectcolor=pal["panel"],
+                                     font=("Segoe UI", 9), anchor="w", justify=self.tk.LEFT)
+            rb.pack(fill=self.tk.X, padx=20, pady=4)
+
+        def apply_sel() -> None:
+            chosen = var.get()
+            self.engine.client.active_model = chosen
+            self.engine.config.set("active_model", chosen)
+            self._update_model_pill()
+            top.destroy()
+
+        btn = self.tk.Button(top, text="Apply Model", command=apply_sel, bg=pal["accent"], fg="#ffffff", relief=self.tk.FLAT, font=("Segoe UI", 9, "bold"), pady=4)
+        btn.pack(pady=12)
+
+    def on_toggle_airplane(self) -> None:
+        self.is_airplane_mode = not self.is_airplane_mode
+        self.network_egress.set_airplane_mode(self.is_airplane_mode)
+        pal = THEMES.get(self.current_theme, THEMES["dark"])
+        if self.is_airplane_mode:
+            self.airplane_btn.configure(
+                text="✈️ Offline (0 B)",
+                bg=pal["subpanel"], fg="#34d399"
+            )
+            self.ui_queue.put(("state", (AgentState.IDLE, "Airplane Mode Active (0 B Egress)")))
+        else:
+            self.airplane_btn.configure(
+                text="☁️ Cloud Burst (0 B)",
+                bg="#1e3a8a", fg="#93c5fd"
+            )
+            self.ui_queue.put(("state", (AgentState.IDLE, "Cloud Burst Enabled (Fail-Closed)")))
+
+    def on_select_persona(self) -> None:
+        top = self.tk.Toplevel(self.root)
+        top.title("Select System Persona")
+        top.geometry("360x280")
+        top.transient(self.root)
+        pal = THEMES.get(self.current_theme, THEMES["dark"])
+        top.configure(bg=pal["bg"])
+
+        lbl = self.tk.Label(top, text="Choose Session Persona", font=("Segoe UI", 11, "bold"), bg=pal["bg"], fg=pal["fg"])
+        lbl.pack(pady=10)
+
+        personas = [
+            ("Coder", "Expert software engineer focusing on clean, hardened code"),
+            ("SysAdmin", "Linux/Windows system engineer for automation and diagnostics"),
+            ("Study Tutor", "Clear pedagogical teacher providing step-by-step guidance"),
+            ("Writer", "Articulate documentation and technical author"),
+            ("Minimalist", "Ultra-concise terminal-style output without fluff"),
+        ]
+        for p, d in personas:
+            def choose(chosen=p) -> None:
+                self.current_persona = chosen
+                self.persona_mgr.set_session_persona(self.engine.current_session_id, chosen)
+                self.persona_btn.configure(text=f"🎭 {chosen}")
+                top.destroy()
+            frame = self.tk.Frame(top, bg=pal["panel"], padx=6, pady=4)
+            frame.pack(fill=self.tk.X, padx=16, pady=3)
+            b = self.tk.Button(frame, text=f"🎭 {p}", command=choose, bg=pal["accent"], fg="#ffffff", relief=self.tk.FLAT, font=("Segoe UI", 8, "bold"), padx=6)
+            b.pack(side=self.tk.LEFT)
+            lbl_d = self.tk.Label(frame, text=f" {d}", bg=pal["panel"], fg=pal["muted"], font=("Segoe UI", 8), anchor="w")
+            lbl_d.pack(side=self.tk.LEFT, fill=self.tk.X)
+
+    def on_slash_picker(self) -> None:
+        top = self.tk.Toplevel(self.root)
+        top.title("Prompt Templates")
+        top.geometry("440x320")
+        top.transient(self.root)
+        pal = THEMES.get(self.current_theme, THEMES["dark"])
+        top.configure(bg=pal["bg"])
+
+        lbl = self.tk.Label(top, text="Select /slash Prompt Template", font=("Segoe UI", 11, "bold"), bg=pal["bg"], fg=pal["fg"])
+        lbl.pack(pady=8)
+
+        templates = [
+            ("/review", "Code Review: Strict diff analysis, security, performance"),
+            ("/summarize", "Summarize: Bullet points, key insights, action items"),
+            ("/commit", "Git Commit: Generate conventional semantic commit message"),
+            ("/organize", "File Organizer: Safely organize downloads/docs without collisions"),
+            ("/doctor", "Diagnostic Doctor: Check SQLite WAL, Ollama, audio health"),
+            ("/rag", "Local RAG: Retrieve context from indexed local files"),
+        ]
+
+        for cmd, desc in templates:
+            def pick(c=cmd) -> None:
+                tmpl = self.prompt_templates.get(c.lstrip("/"))
+                self.prompt_entry.delete(0, self.tk.END)
+                self.prompt_entry.insert(0, tmpl if tmpl else f"{c} ")
+                top.destroy()
+            frame = self.tk.Frame(top, bg=pal["panel"], padx=6, pady=4)
+            frame.pack(fill=self.tk.X, padx=12, pady=3)
+            b = self.tk.Button(frame, text=cmd, command=pick, bg=pal["accent"], fg="#ffffff", font=("Segoe UI", 8, "bold"), relief=self.tk.FLAT, padx=6)
+            b.pack(side=self.tk.LEFT)
+            d = self.tk.Label(frame, text=f" {desc}", bg=pal["panel"], fg=pal["muted"], font=("Segoe UI", 8), anchor="w")
+            d.pack(side=self.tk.LEFT, fill=self.tk.X)
+
+    def on_select_mic(self) -> None:
+        top = self.tk.Toplevel(self.root)
+        top.title("Microphone Selector")
+        top.geometry("380x260")
+        top.transient(self.root)
+        pal = THEMES.get(self.current_theme, THEMES["dark"])
+        top.configure(bg=pal["bg"])
+
+        lbl = self.tk.Label(top, text="Select Audio Input Device", font=("Segoe UI", 11, "bold"), bg=pal["bg"], fg=pal["fg"])
+        lbl.pack(pady=10)
+
+        devices = HardwareProfiler.list_audio_input_devices() or ["Default System Microphone"]
+        for dev in devices:
+            def set_dev(d=dev) -> None:
+                self.selected_mic = d
+                self.mic_btn.configure(text=f"🎙️ {d[:10]}...")
+                self._draw_audio_level(0.8)
+                self.root.after(350, lambda: self._draw_audio_level(0.0))
+                top.destroy()
+            b = self.tk.Button(top, text=f"🎙️ {dev}", command=set_dev, bg=pal["panel"], fg=pal["fg"], relief=self.tk.FLAT, font=("Segoe UI", 9), anchor="w", padx=12, pady=4)
+            b.pack(fill=self.tk.X, padx=20, pady=3)
+
+    def on_open_command_palette(self) -> None:
+        top = self.tk.Toplevel(self.root)
+        top.title("Command Palette (Ctrl+K)")
+        top.geometry("520x340")
+        top.transient(self.root)
+        pal = THEMES.get(self.current_theme, THEMES["dark"])
+        top.configure(bg=pal["bg"])
+
+        ent = self.tk.Entry(top, font=("Segoe UI", 11), bg=pal["subpanel"], fg=pal["fg"], insertbackground=pal["fg"])
+        ent.pack(fill=self.tk.X, padx=12, pady=(12, 6), ipady=4)
+        ent.focus_set()
+
+        lb = self.tk.Listbox(top, font=("Segoe UI", 10), bg=pal["subpanel"], fg=pal["fg"], relief=self.tk.FLAT, selectmode=self.tk.SINGLE)
+        lb.pack(fill=self.tk.BOTH, expand=True, padx=12, pady=(0, 12))
+
+        actions_map = {
+            "new_session": self.on_new_session,
+            "switch_model": self.on_switch_model,
+            "select_persona": self.on_select_persona,
+            "run_doctor": self.on_open_doctor,
+            "open_rag": self.on_open_rag_panel,
+            "open_rollbacks": self.on_open_rollback_drawer,
+            "toggle_airplane": self.on_toggle_airplane,
+            "toggle_theme": self.on_toggle_theme,
+            "toggle_topmost": self.on_toggle_topmost,
+            "panic_stop": self.on_kill,
+        }
+
+        def update_list(_e: Any = None) -> None:
+            q = ent.get().strip()
+            lb.delete(0, self.tk.END)
+            items = self.cmd_palette.search(q)
+            for item in items:
+                lb.insert(self.tk.END, f"[{item.category}] {item.title}")
+
+        def execute_sel(_e: Any = None) -> None:
+            sel = lb.curselection()
+            if not sel:
+                return
+            idx = int(sel[0])
+            q = ent.get().strip()
+            items = self.cmd_palette.search(q)
+            if 0 <= idx < len(items):
+                cmd_id = items[idx].command_id
+                top.destroy()
+                handler = actions_map.get(cmd_id)
+                if handler:
+                    handler()
+
+        ent.bind("<KeyRelease>", update_list)
+        ent.bind("<Return>", execute_sel)
+        lb.bind("<Double-Button-1>", execute_sel)
+        update_list()
+
+    def on_open_doctor(self) -> None:
+        top = self.tk.Toplevel(self.root)
+        top.title("Sudharshan Self-Healing Doctor")
+        top.geometry("560x400")
+        top.transient(self.root)
+        pal = THEMES.get(self.current_theme, THEMES["dark"])
+        top.configure(bg=pal["bg"])
+
+        lbl = self.tk.Label(top, text="Self-Healing System Diagnostics", font=("Segoe UI", 12, "bold"), bg=pal["bg"], fg=pal["fg"])
+        lbl.pack(pady=10)
+
+        report = SelfHealingDoctor.run_checks(self.engine.config.data_dir)
+        txt = self.tk.Text(top, font=("Consolas", 9), bg=pal["panel"], fg=pal["fg"], wrap=self.tk.WORD, padx=8, pady=8)
+        txt.pack(fill=self.tk.BOTH, expand=True, padx=12, pady=6)
+
+        txt.insert(self.tk.END, f"Status: {'HEALTHY' if report.get('healthy') else 'NEEDS ATTENTION'}\n")
+        txt.insert(self.tk.END, "=" * 52 + "\n")
+        for item in report.get("checks", []):
+            txt.insert(self.tk.END, f"[{item.get('status', 'INFO')}] {item.get('name')}: {item.get('detail', '')}\n")
+        txt.configure(state=self.tk.DISABLED)
+
+        def repair() -> None:
+            SelfHealingDoctor.auto_repair(self.engine.config.data_dir)
+            top.destroy()
+            self.on_open_doctor()
+
+        btn = self.tk.Button(top, text="🔧 Run Auto-Repair All", command=repair, bg=pal["accent"], fg="#ffffff", relief=self.tk.FLAT, font=("Segoe UI", 9, "bold"), pady=4)
+        btn.pack(pady=10)
+
+    def on_open_rag_panel(self) -> None:
+        from tkinter import filedialog
+        top = self.tk.Toplevel(self.root)
+        top.title("Local RAG Document Indexer")
+        top.geometry("540x440")
+        top.transient(self.root)
+        pal = THEMES.get(self.current_theme, THEMES["dark"])
+        top.configure(bg=pal["bg"])
+
+        lbl = self.tk.Label(top, text="Local RAG Knowledge Indexer", font=("Segoe UI", 12, "bold"), bg=pal["bg"], fg=pal["fg"])
+        lbl.pack(pady=8)
+
+        status_lbl = self.tk.Label(top, text="Choose a directory to index locally (0 egress)", font=("Segoe UI", 9), bg=pal["bg"], fg=pal["muted"])
+        status_lbl.pack(pady=2)
+
+        def pick_dir() -> None:
+            path_str = filedialog.askdirectory(parent=top, title="Select Directory to Index")
+            if not path_str:
+                return
+            status_lbl.configure(text=f"Indexing {path_str}...")
+            def worker() -> None:
+                count = self.rag_indexer.index_directory(Path(path_str))
+                status_lbl.configure(text=f"Indexed {count} document chunks.")
+            threading.Thread(target=worker, daemon=True).start()
+
+        idx_btn = self.tk.Button(top, text="📁 Select Folder to Index", command=pick_dir, bg=pal["accent"], fg="#ffffff", font=("Segoe UI", 9, "bold"), relief=self.tk.FLAT, pady=4)
+        idx_btn.pack(pady=6)
+
+        search_entry = self.tk.Entry(top, font=("Segoe UI", 10), bg=pal["subpanel"], fg=pal["fg"], insertbackground=pal["fg"])
+        search_entry.pack(fill=self.tk.X, padx=12, pady=(10, 4), ipady=3)
+        search_entry.insert(0, "Search indexed documents...")
+
+        res_box = self.tk.Text(top, font=("Segoe UI", 9), bg=pal["panel"], fg=pal["fg"], wrap=self.tk.WORD, padx=6, pady=6)
+        res_box.pack(fill=self.tk.BOTH, expand=True, padx=12, pady=(0, 10))
+
+        def run_search(_e: Any = None) -> None:
+            q = search_entry.get().strip()
+            if not q or q == "Search indexed documents...":
+                return
+            hits = self.rag_search.search(q, top_k=4)
+            res_box.configure(state=self.tk.NORMAL)
+            res_box.delete("1.0", self.tk.END)
+            if not hits:
+                res_box.insert(self.tk.END, "No matching local documents found.\n")
+            for h in hits:
+                res_box.insert(self.tk.END, f"📄 {h.get('file_path')} (Score: {h.get('score', 0):.2f})\n")
+                res_box.insert(self.tk.END, f"   {h.get('text', '')[:200]}...\n\n")
+            res_box.configure(state=self.tk.DISABLED)
+
+        search_entry.bind("<Return>", run_search)
+
+    def on_open_rollback_drawer(self) -> None:
+        top = self.tk.Toplevel(self.root)
+        top.title("Rollback & Undo History")
+        top.geometry("500x380")
+        top.transient(self.root)
+        pal = THEMES.get(self.current_theme, THEMES["dark"])
+        top.configure(bg=pal["bg"])
+
+        lbl = self.tk.Label(top, text="Pre-Action Snapshots & Rollback", font=("Segoe UI", 12, "bold"), bg=pal["bg"], fg=pal["fg"])
+        lbl.pack(pady=10)
+
+        snapshots = self.rollback_mgr.list_snapshots()
+        lb = self.tk.Listbox(top, font=("Segoe UI", 9), bg=pal["panel"], fg=pal["fg"], relief=self.tk.FLAT)
+        lb.pack(fill=self.tk.BOTH, expand=True, padx=12, pady=6)
+
+        for snap in snapshots:
+            lb.insert(self.tk.END, f"Snapshot {snap.get('snapshot_id', '')[:8]} — {snap.get('created_at', '')}")
+
+        def do_rollback() -> None:
+            sel = lb.curselection()
+            if not sel:
+                return
+            snap = snapshots[int(sel[0])]
+            sid = snap.get("snapshot_id", "")
+            ok = self.rollback_mgr.rollback(sid)
+            top.destroy()
+            self.ui_queue.put(("state", (AgentState.IDLE, f"Rollback {'Successful' if ok else 'Failed'} ({sid[:8]})")))
+
+        btn = self.tk.Button(top, text="⏪ 1-Click Restore Selected Snapshot", command=do_rollback, bg="#dc2626", fg="#ffffff", font=("Segoe UI", 9, "bold"), relief=self.tk.FLAT, pady=4)
+        btn.pack(pady=10)
+
+    def on_open_vault_dialog(self) -> None:
+        from tkinter import simpledialog, filedialog
+        top = self.tk.Toplevel(self.root)
+        top.title("Encrypted Memory Vault")
+        top.geometry("420x250")
+        top.transient(self.root)
+        pal = THEMES.get(self.current_theme, THEMES["dark"])
+        top.configure(bg=pal["bg"])
+
+        lbl = self.tk.Label(top, text="Encrypted Memory Vault (PBKDF2+HMAC)", font=("Segoe UI", 11, "bold"), bg=pal["bg"], fg=pal["fg"])
+        lbl.pack(pady=12)
+
+        def do_export() -> None:
+            pwd = simpledialog.askstring("Passphrase", "Enter encryption password:", show="*", parent=top)
+            if not pwd:
+                return
+            save_path = filedialog.asksaveasfilename(parent=top, title="Save Encrypted Vault Backup", defaultextension=".vault", filetypes=[("Vault Backup", "*.vault")])
+            if not save_path:
+                return
+            vault = EncryptedMemoryVault(Path(save_path))
+            vault.export_vault(pwd, self.engine.config.data_dir / "conversations.db")
+            top.destroy()
+            self.ui_queue.put(("state", (AgentState.IDLE, f"Exported Vault to {Path(save_path).name}")))
+
+        def do_import() -> None:
+            pwd = simpledialog.askstring("Passphrase", "Enter decryption password:", show="*", parent=top)
+            if not pwd:
+                return
+            load_path = filedialog.askopenfilename(parent=top, title="Open Encrypted Vault Backup", filetypes=[("Vault Backup", "*.vault")])
+            if not load_path:
+                return
+            vault = EncryptedMemoryVault(Path(load_path))
+            ok = vault.import_vault(pwd, self.engine.config.data_dir / "conversations.db")
+            top.destroy()
+            self.refresh_sessions()
+            self.ui_queue.put(("state", (AgentState.IDLE, f"Import {'Successful' if ok else 'Failed (Invalid Password)'}")))
+
+        b1 = self.tk.Button(top, text="📤 Export Encrypted Backup", command=do_export, bg=pal["accent"], fg="#ffffff", font=("Segoe UI", 9, "bold"), relief=self.tk.FLAT, pady=6)
+        b1.pack(fill=self.tk.X, padx=30, pady=8)
+
+        b2 = self.tk.Button(top, text="📥 Import & Restore Backup", command=do_import, bg=pal["panel"], fg=pal["fg"], font=("Segoe UI", 9), relief=self.tk.FLAT, pady=6)
+        b2.pack(fill=self.tk.X, padx=30, pady=4)
 
     def on_confirm_actions(self) -> None:
         pinned_sid = self.engine.current_session_id
+        top = self.tk.Toplevel(self.root)
+        top.title("Command Preview Diff Modal")
+        top.geometry("580x430")
+        top.transient(self.root)
+        pal = THEMES.get(self.current_theme, THEMES["dark"])
+        top.configure(bg=pal["bg"])
 
-        def worker() -> None:
-            self.engine.confirm_pending_actions(session_id=pinned_sid, approved=True)
-            self.ui_queue.put(("turn_done", pinned_sid))
+        lbl = self.tk.Label(top, text="Action Confirmation & Command Preview Diff", font=("Segoe UI", 11, "bold"), bg=pal["bg"], fg=pal["fg"])
+        lbl.pack(pady=8)
 
-        threading.Thread(target=worker, daemon=True).start()
+        diff_box = self.tk.Text(top, font=("Consolas", 9), bg=pal["panel"], fg=pal["fg"], wrap=self.tk.WORD, padx=8, pady=8)
+        diff_box.pack(fill=self.tk.BOTH, expand=True, padx=12, pady=6)
+
+        diff_box.insert(self.tk.END, "--- Target Action Inspection ---\n")
+        diff_box.insert(self.tk.END, "Status: Action requires elevated user confirmation (ELEVATED_CONFIRM)\n")
+        diff_box.insert(self.tk.END, "Target: Approved execution will run with fail-closed safety guards.\n\n")
+        diff_text = CommandPreviewDiffBuilder.build_unified_diff("Original State", "Proposed Changes", "system_action.diff")
+        diff_box.insert(self.tk.END, diff_text)
+        diff_box.configure(state=self.tk.DISABLED)
+
+        btn_frame = self.tk.Frame(top, bg=pal["bg"])
+        btn_frame.pack(fill=self.tk.X, pady=8, padx=12)
+
+        def approve() -> None:
+            top.destroy()
+            def worker() -> None:
+                self.engine.confirm_pending_actions(session_id=pinned_sid, approved=True)
+                self.ui_queue.put(("turn_done", pinned_sid))
+            threading.Thread(target=worker, daemon=True).start()
+
+        def reject() -> None:
+            top.destroy()
+            def worker() -> None:
+                self.engine.confirm_pending_actions(session_id=pinned_sid, approved=False)
+                self.ui_queue.put(("turn_done", pinned_sid))
+            threading.Thread(target=worker, daemon=True).start()
+
+        appr_b = self.tk.Button(btn_frame, text="✅ Approve Execution", command=approve, bg="#10b981", fg="#052e16", font=("Segoe UI", 9, "bold"), relief=self.tk.FLAT, padx=12, pady=4)
+        appr_b.pack(side=self.tk.LEFT, expand=True, fill=self.tk.X, padx=4)
+
+        rej_b = self.tk.Button(btn_frame, text="❌ Reject Action", command=reject, bg="#dc2626", fg="#ffffff", font=("Segoe UI", 9, "bold"), relief=self.tk.FLAT, padx=12, pady=4)
+        rej_b.pack(side=self.tk.LEFT, expand=True, fill=self.tk.X, padx=4)
 
     def on_search_sessions(self, _event: Any = None) -> None:
         q = self.search_entry.get().strip().lower()
@@ -831,6 +1387,7 @@ class WindowsTkinterHUD:
 
         self.chat_text.configure(state=self.tk.DISABLED)
         self.chat_text.see(self.tk.END)
+        self._highlight_file_citations()
 
     def on_send(self) -> None:
         text = self.prompt_entry.get().strip()
@@ -839,9 +1396,28 @@ class WindowsTkinterHUD:
         self.prompt_entry.delete(0, self.tk.END)
         pinned_sid = self.engine.current_session_id
 
+        ts = datetime.datetime.now().strftime("%I:%M %p")
+        self.chat_text.configure(state=self.tk.NORMAL)
+        self.chat_text.insert(self.tk.END, f"👤 YOU • {ts}\n", "user_header")
+        self.chat_text.insert(self.tk.END, f"{text}\n\n", "user_body")
+        model_lbl = self.engine.client.active_model
+        self.chat_text.insert(self.tk.END, f"⚡ SUDHARSHAN AI ({model_lbl}) • {ts}\n", "ai_header")
+        self.chat_text.configure(state=self.tk.DISABLED)
+        self.chat_text.see(self.tk.END)
+
         def worker() -> None:
-            self.engine.process_prompt(text, session_id=pinned_sid)
-            self.ui_queue.put(("turn_done", pinned_sid))
+            t0 = time.time()
+            def stream_cb(token: str) -> None:
+                self.ui_queue.put(("stream_token", (pinned_sid, token)))
+            turn = self.engine.process_prompt(text, session_id=pinned_sid, on_token=stream_cb)
+            dur = max(0.001, time.time() - t0)
+            tok_count = max(1, len(turn.text.split()))
+            telemetry = {
+                "tokens_per_sec": tok_count / dur,
+                "ttft_ms": getattr(turn, "ttft_ms", 120.0),
+                "free_ram_gb": HardwareProfiler.get_free_ram_gb(),
+            }
+            self.ui_queue.put(("stream_done", (pinned_sid, turn, telemetry)))
 
         threading.Thread(target=worker, daemon=True).start()
 

@@ -47,7 +47,8 @@ class ClipboardHistoryManager:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.max_entries = max_entries
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             conn.execute(
                 """CREATE TABLE IF NOT EXISTS clipboard_history (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -57,28 +58,39 @@ class ClipboardHistoryManager:
                 )"""
             )
             conn.commit()
+        finally:
+            conn.close()
 
     def push(self, content: str, pinned: bool = False) -> int:
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             cur = conn.execute(
                 "INSERT INTO clipboard_history (content, pinned, created_at) VALUES (?, ?, ?)",
                 (content, 1 if pinned else 0, time.time()),
             )
             conn.commit()
             return int(cur.lastrowid)
+        finally:
+            conn.close()
 
     def pin(self, entry_id: int, pinned: bool = True) -> None:
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             conn.execute("UPDATE clipboard_history SET pinned=? WHERE id=?", (1 if pinned else 0, entry_id))
             conn.commit()
+        finally:
+            conn.close()
 
     def search(self, query: str) -> List[Dict[str, Any]]:
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             rows = conn.execute(
                 "SELECT id, content, pinned, created_at FROM clipboard_history WHERE lower(content) LIKE ? ORDER BY pinned DESC, created_at DESC",
                 (f"%{query.lower()}%",),
             ).fetchall()
-        return [{"id": r[0], "content": r[1], "pinned": bool(r[2]), "created_at": r[3]} for r in rows]
+            return [{"id": r[0], "content": r[1], "pinned": bool(r[2]), "created_at": r[3]} for r in rows]
+        finally:
+            conn.close()
 
 
 class SystemThermalHUD:

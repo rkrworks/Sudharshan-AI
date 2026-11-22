@@ -45,7 +45,8 @@ class LocalTaskReminderManager:
     def __init__(self, db_path: Path) -> None:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             conn.execute(
                 """CREATE TABLE IF NOT EXISTS tasks (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -55,17 +56,25 @@ class LocalTaskReminderManager:
                 )"""
             )
             conn.commit()
+        finally:
+            conn.close()
 
     def add_task(self, title: str, due_iso: str) -> int:
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             cur = conn.execute("INSERT INTO tasks (title, due_iso, done) VALUES (?, ?, 0)", (title, due_iso))
             conn.commit()
             return int(cur.lastrowid)
+        finally:
+            conn.close()
 
     def list_tasks(self) -> List[Dict[str, Any]]:
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             rows = conn.execute("SELECT id, title, due_iso, done FROM tasks ORDER BY due_iso ASC").fetchall()
-        return [{"id": r[0], "title": r[1], "due_iso": r[2], "done": bool(r[3])} for r in rows]
+            return [{"id": r[0], "title": r[1], "due_iso": r[2], "done": bool(r[3])} for r in rows]
+        finally:
+            conn.close()
 
     def export_ics(self) -> str:
         lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sudharshan AI//Local Tasks//EN"]

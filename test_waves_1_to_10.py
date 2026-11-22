@@ -102,7 +102,7 @@ class TestSudharshanAll10Waves(unittest.TestCase):
         self.assertIn("Systems Administrator", pm.get_system_prompt("s1"))
 
     def test_wave2_memory_and_rag(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             docs = root / "docs"
             docs.mkdir()
@@ -190,7 +190,7 @@ class TestSudharshanAll10Waves(unittest.TestCase):
         self.assertEqual(len(macros.resolve("morning routine")), 1)
 
     def test_wave4_security_and_governance_fuzzing(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             # F31: Hash-chained audit log + tamper detection
             audit = w4.HashChainedAuditLog(root / "audit.db")
@@ -245,7 +245,7 @@ class TestSudharshanAll10Waves(unittest.TestCase):
             self.assertEqual(res["terminated_processes"], 1)
 
     def test_wave5_filesystem_automation(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             dl = root / "downloads"
             dl.mkdir()
@@ -297,7 +297,7 @@ class TestSudharshanAll10Waves(unittest.TestCase):
             self.assertGreaterEqual(sync_res["copied_count"], 1)
 
     def test_wave6_os_ergonomics(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             cp = w6.CommandPaletteEngine()
             cp.register("benchmark", "Run Local Model Benchmark", "Intelligence")
             self.assertEqual(cp.search("bench")[0]["id"], "benchmark")
@@ -325,7 +325,7 @@ class TestSudharshanAll10Waves(unittest.TestCase):
             self.assertTrue(w6.SafeProcessManager.propose_termination(9999, "chrome", confirmed=False)["requires_confirmation"])
 
     def test_wave7_developer_suite(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             self.assertTrue(w7.LocalGitAssistant.generate_conventional_commit("+++ b/auth.py\n+fix bug").startswith("fix(auth):"))
             self.assertEqual(len(w7.LocalGitAssistant.parse_conflicts("<<<<<<< HEAD\na\n=======\nb\n>>>>>>> main")), 1)
@@ -345,7 +345,7 @@ class TestSudharshanAll10Waves(unittest.TestCase):
             self.assertIsNotNone(w7.EnvironmentPathDoctor.diagnose()["toolchains"]["python3"])
 
     def test_wave8_productivity(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             (root / "index.md").write_text("See [[architecture]] for details.", encoding="utf-8")
             (root / "architecture.md").write_text("# Architecture\n- **RAG**: Retrieval Augmented Generation.", encoding="utf-8")
@@ -377,7 +377,7 @@ class TestSudharshanAll10Waves(unittest.TestCase):
             self.assertEqual(dig.summarize()["sudharshan"], 120.5)
 
     def test_wave9_extensibility_and_cli(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             # F81-F84: MCP, Plugin SDK, Visual Pipeline, Static Security Scanner
             mcp = w9.MCPClient("stdio")
@@ -430,7 +430,7 @@ class TestSudharshanAll10Waves(unittest.TestCase):
             self.assertTrue(sb["passed"])
 
     def test_wave10_packaging_diagnostics_and_portal(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             # F91: Packaging recipes exist
             for rel in ("packaging/sudharshan-ai.spec", "packaging/com.rkrworks.SudharshanAI.yml", "packaging/sudharshan-ai.wxs"):

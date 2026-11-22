@@ -23,7 +23,8 @@ class HashChainedAuditLog:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.signing_key = signing_key or hashlib.sha256(b"sudharshan-local-audit-key").digest()
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             conn.execute(
                 """CREATE TABLE IF NOT EXISTS audit_chain (
                     seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -37,6 +38,8 @@ class HashChainedAuditLog:
                 )"""
             )
             conn.commit()
+        finally:
+            conn.close()
 
     def _compute(self, prev_hash: str, ts: float, action: str, actor: str, payload_json: str) -> Tuple[str, str]:
         body = f"{prev_hash}|{ts:.6f}|{action}|{actor}|{payload_json}".encode("utf-8")
@@ -47,7 +50,8 @@ class HashChainedAuditLog:
     def append(self, action: str, actor: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         ts = time.time()
         payload_json = json.dumps(payload, sort_keys=True)
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             row = conn.execute("SELECT entry_hash FROM audit_chain ORDER BY seq DESC LIMIT 1").fetchone()
             prev_hash = row[0] if row else self.GENESIS
             entry_hash, sig = self._compute(prev_hash, ts, action, actor, payload_json)
@@ -56,11 +60,16 @@ class HashChainedAuditLog:
                 (ts, action, actor, payload_json, prev_hash, entry_hash, sig),
             )
             conn.commit()
+        finally:
+            conn.close()
         return {"prev_hash": prev_hash, "entry_hash": entry_hash, "signature": sig}
 
     def verify_chain(self) -> Tuple[bool, str]:
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             rows = conn.execute("SELECT seq, ts, action, actor, payload_json, prev_hash, entry_hash, signature FROM audit_chain ORDER BY seq ASC").fetchall()
+        finally:
+            conn.close()
         expected_prev = self.GENESIS
         for seq, ts, action, actor, payload_json, prev_hash, entry_hash, sig in rows:
             if prev_hash != expected_prev:

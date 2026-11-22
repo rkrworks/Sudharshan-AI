@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sudharshan AI v1.0 — Local-First Desktop AI &amp; Sudharshan OS</title>
   <meta name="description" content="Sudharshan AI v1.0 is a local-first, fail-closed desktop AI assistant powered by an adaptive Qwen 3.5 multi-model engine, evolving into Sudharshan OS on Fedora 43.">
+  <meta property="og:title" content="Sudharshan AI v1.0 — Local-First Desktop AI &amp; Sudharshan OS">
+  <meta property="og:description" content="100% Private, Hardware-Isolated Desktop Intelligence &amp; Immutable Linux OS engineered by Kaushik Ram Ravuru (@rkrworks, CBIT Hyderabad).">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sudharshan-ai.vercel.app">
+  <meta property="og:image" content="share.jpg">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,24 +22,33 @@
       <a href="index.html" class="brand"><span class="brand-mark" aria-hidden="true">S</span> Sudharshan AI</a>
       <nav class="nav-links" aria-label="Primary Navigation">
         <a href="#models">Multi-Model Engine</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#recommender">Hardware Calculator</a>
         <a href="#waves">100 Features</a>
         <a href="#sudharshan-os">Sudharshan OS</a>
+        <a href="#verifier">File Verifier</a>
         <a href="#faq">FAQ</a>
-        <a href="docs.html">Architecture Docs</a>
+        <a href="docs.html">Docs</a>
       </nav>
-      <a href="downloads.html" class="btn btn-primary">Download v1.0</a>
+      <div class="nav-controls">
+        <button type="button" class="cmd-palette-trigger" id="cmdPalBtn" title="Open Command Palette (Ctrl+K)">⌘K Palette</button>
+        <button type="button" class="density-toggle" id="densityBtn" title="Toggle Engineering Compact View">Density: 5</button>
+        <a href="downloads.html" class="btn btn-primary" id="mainDownloadBtn">Download v1.0</a>
+      </div>
     </div>
   </header>
 
   <main>
+    <!-- Hero Section -->
     <section>
       <div class="container hero-grid">
         <div>
+          <div id="osDetectBadge" class="os-badge mono">Detecting your OS...</div>
           <span class="eyebrow mono">v1.0 RELEASE &bull; 100/100 FEATURES VERIFIED &bull; ZERO TELEMETRY</span>
           <h1>Local-First Desktop AI. Evolving into an AI-Native Linux OS.</h1>
           <p class="lead">Built by Kaushik Ram Ravuru for Fedora Workstation and Windows 11. Runs an adaptive Qwen 3.5 / Phi-4 / GLM-OCR stack locally with fail-closed security, hash-chained audit logs, and zero cloud lock-in.</p>
           <div class="cta-row">
-            <a href="downloads.html" class="btn btn-primary">Download Desktop App</a>
+            <a href="downloads.html" class="btn btn-primary" id="heroDownloadCta">Download Desktop App</a>
             <a href="docs.html" class="btn btn-secondary">Explore Architecture</a>
             <a href="https://github.com/rkrworks/Sudharshan-AI" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">GitHub Source</a>
           </div>
@@ -50,17 +64,26 @@
           <div class="orb-canvas-wrap">
             <canvas id="tensorOrb" width="380" height="230" aria-label="Interactive Sudharshan AI Tensor Orb"></canvas>
           </div>
-          <div class="terminal-box mono">
-            <div><span class="accent">$</span> sudharshan ask "extract invoice table via ocr"</div>
-            <div><span class="ok">[ROUTER]</span> qwen3.5:0.8b &rarr; intent=ocr &rarr; model=glm-ocr</div>
-            <div><span class="ok">[GUARD]</span> 4-tier=READ_ONLY &bull; egress=0 B &bull; free_ram=6.4 GB</div>
-            <div><span class="accent">$</span> make preview-iso &amp;&amp; make run-preview</div>
-            <div><span class="ok">[ISO]</span> SudharshanOS-Bootable-Preview.iso ready (El Torito)</div>
+          <div class="terminal-playground">
+            <div class="terminal-tabs" role="tablist" aria-label="Terminal Playground Commands">
+              <button type="button" class="term-tab-btn active" data-cmd="ask">sudharshan ask</button>
+              <button type="button" class="term-tab-btn" data-cmd="doctor">sudharshan doctor</button>
+              <button type="button" class="term-tab-btn" data-cmd="iso">make preview-iso</button>
+              <button type="button" class="term-tab-btn" data-cmd="run">make run-preview</button>
+            </div>
+            <div class="terminal-box mono" id="terminalOutput">
+              <div><span class="accent">$</span> sudharshan ask "extract invoice table via ocr"</div>
+              <div><span class="ok">[ROUTER]</span> qwen3.5:0.8b &rarr; intent=ocr &rarr; model=glm-ocr</div>
+              <div><span class="ok">[GUARD]</span> 4-tier=READ_ONLY &bull; egress=0 B &bull; free_ram=6.4 GB</div>
+              <div><span class="accent">$</span> make preview-iso &amp;&amp; make run-preview</div>
+              <div><span class="ok">[ISO]</span> SudharshanOS-Bootable-Preview.iso ready (El Torito)</div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- Multi-Model Engine Section -->
     <section id="models" class="section-border">
       <div class="container">
         <span class="eyebrow mono">ADAPTIVE MULTI-MODEL LOCAL ENGINE</span>
@@ -77,19 +100,112 @@
       </div>
     </section>
 
-    <section id="waves" class="section-border">
+    <!-- Interactive Architecture Diagram & Inspector -->
+    <section id="architecture" class="section-border">
       <div class="container">
-        <span class="eyebrow mono">10 SEQUENTIAL ENGINEERING WAVES</span>
-        <h2>All 100 Features, Tested End-to-End.</h2>
-        <p class="lead">Select any wave to inspect the implemented subsystems shipped in Sudharshan AI v1.0.</p>
-        <div class="wave-tabs" role="tablist" aria-label="Feature Waves" id="waveTabs"></div>
-        <div class="panel">
-          <h3 id="waveTitle" style="margin-bottom:14px;">Wave 1 — Core Intelligence &amp; Multi-Model Orchestration</h3>
-          <ul class="wave-list mono" id="waveList"></ul>
+        <span class="eyebrow mono">INTERACTIVE SYSTEM ARCHITECTURE</span>
+        <h2>Precision Subsystems &amp; Technical Inspector</h2>
+        <p class="lead">Click any subsystem block below to inspect its fail-closed invariants, memory boundaries, and execution profile.</p>
+        <div class="arch-grid">
+          <svg viewBox="0 0 720 320" class="arch-svg" role="img" aria-label="Interactive Architecture Diagram">
+            <g class="arch-node active" id="node-hud" data-subsystem="hud">
+              <rect x="20" y="24" width="180" height="70" rx="10" fill="#141418" stroke="#FF5A1F" stroke-width="2"/>
+              <text x="36" y="54" fill="#F4F4F6" font-size="13" font-weight="700">Desktop HUD &amp; CLI</text>
+              <text x="36" y="74" fill="#A1A1AA" font-size="11">Wayland / Win32 / CLI</text>
+            </g>
+            <g class="arch-node" id="node-engine" data-subsystem="engine">
+              <rect x="250" y="24" width="220" height="70" rx="10" fill="#141418" stroke="#24242B" stroke-width="1.5"/>
+              <text x="266" y="54" fill="#F4F4F6" font-size="13" font-weight="700">AdaptiveModelEngine</text>
+              <text x="266" y="74" fill="#A1A1AA" font-size="11">Qwen 3.5 / Phi-4 / Ollama</text>
+            </g>
+            <g class="arch-node" id="node-security" data-subsystem="security">
+              <rect x="520" y="24" width="180" height="70" rx="10" fill="#141418" stroke="#24242B" stroke-width="1.5"/>
+              <text x="536" y="54" fill="#F4F4F6" font-size="13" font-weight="700">Fail-Closed Security</text>
+              <text x="536" y="74" fill="#A1A1AA" font-size="11">4-Tier / Hash-Chained Log</text>
+            </g>
+            <g class="arch-node" id="node-rag" data-subsystem="rag">
+              <rect x="135" y="160" width="220" height="70" rx="10" fill="#141418" stroke="#24242B" stroke-width="1.5"/>
+              <text x="151" y="190" fill="#F4F4F6" font-size="13" font-weight="700">Local RAG &amp; Vault</text>
+              <text x="151" y="210" fill="#A1A1AA" font-size="11">SQLite WAL + Cosine Vectors</text>
+            </g>
+            <g class="arch-node" id="node-os" data-subsystem="os">
+              <rect x="405" y="160" width="220" height="70" rx="10" fill="#141418" stroke="#24242B" stroke-width="1.5"/>
+              <text x="421" y="190" fill="#F4F4F6" font-size="13" font-weight="700">Sudharshan OS</text>
+              <text x="421" y="210" fill="#A1A1AA" font-size="11">Fedora 43 Bootc &amp; sudharshand</text>
+            </g>
+            <!-- Connector lines -->
+            <line x1="200" y1="59" x2="250" y2="59" stroke="#FF5A1F" stroke-width="2"/>
+            <line x1="470" y1="59" x2="520" y2="59" stroke="#FF5A1F" stroke-width="2"/>
+            <path d="M 360,94 L 360,127 L 245,127 L 245,160" stroke="#FF5A1F" stroke-width="2" fill="none"/>
+            <path d="M 360,94 L 360,127 L 515,127 L 515,160" stroke="#FF5A1F" stroke-width="2" fill="none"/>
+          </svg>
+          <div class="arch-inspector" id="archInspector">
+            <span class="badge mono" id="inspBadge">UI SUBSYSTEM</span>
+            <h3 id="inspTitle" style="margin-top:8px;">Desktop HUD &amp; CLI Companion</h3>
+            <p id="inspDesc" style="color:var(--muted); font-size:13.5px;">Thread-safe Tkinter HUD on Windows 11 with dark titlebars; native GNOME Shell Extension on Fedora Wayland. Communicates via Unix/loopback socket listeners with panic kill-switch.</p>
+            <ul id="inspList" class="mono" style="color:var(--text); font-size:12.5px; padding-left:18px; margin:12px 0 0; display:flex; flex-direction:column; gap:6px;">
+              <li>Egress: 0 B External Bytes Transmitted</li>
+              <li>IPC: Loopback TCP / AF_UNIX Socket</li>
+              <li>Kill-Switch: Ctrl+Shift+K &bull; Aborts streams &amp; processes</li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
 
+    <!-- RAM & Hardware Recommender Calculator -->
+    <section id="recommender" class="section-border">
+      <div class="container">
+        <span class="eyebrow mono">HARDWARE ARCHITECTURE CALCULATOR</span>
+        <h2>Interactive RAM &amp; Model Recommender</h2>
+        <p class="lead">Adjust host physical RAM to preview how the engine routes workloads and activates low-RAM auto-downgrade protections.</p>
+        <div class="panel recommender-box">
+          <div class="slider-wrap">
+            <label for="ramSlider" style="font-weight:600; font-size:14px; color:var(--text);">Host Physical RAM:</label>
+            <div class="slider-val mono" id="ramVal">8 GB</div>
+            <input type="range" id="ramSlider" min="2" max="64" step="1" value="8" aria-label="Host RAM Slider">
+            <span style="font-size:12px; color:var(--muted);">Slide from 2 GB (ultra-budget) to 64 GB (workstation)</span>
+          </div>
+          <div class="recommender-card">
+            <div class="rec-status" id="recStatus">Standard Local Stack</div>
+            <p id="recDesc" style="color:var(--muted); font-size:13.5px; margin:0 0 12px;">Comfortable headroom for 4B models, local vector RAG, and sub-second intent routing.</p>
+            <div class="mono" id="recSpec" style="font-size:12.5px; color:var(--text); line-height:1.6;">
+              <div>Primary: <strong>qwen3.5:4b (Q4_K_M)</strong> &bull; VRAM: ~2.8 GB</div>
+              <div>Router: <strong>qwen3.5:0.8b</strong> &bull; Sub-second intent classifier</div>
+              <div>Downgrade Threshold: Auto-engages at &lt; 2.5 GB free RAM</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 100-Feature Explorer -->
+    <section id="waves" class="section-border">
+      <div class="container">
+        <span class="eyebrow mono">10 SEQUENTIAL ENGINEERING WAVES</span>
+        <h2>Search &amp; Filter All 100 Features</h2>
+        <p class="lead">Search any keyword or click a wave pill below to explore all 100 verified production capabilities.</p>
+        <div class="explorer-controls">
+          <input type="search" class="search-input" id="featureSearch" placeholder="Search features (e.g., ocr, rollback, rag, kill-switch, mcp)..." aria-label="Search all 100 features">
+          <div class="wave-pills" id="wavePills">
+            <button type="button" class="filter-pill active" data-wave="all">All Waves</button>
+            <button type="button" class="filter-pill" data-wave="1">Wave 1</button>
+            <button type="button" class="filter-pill" data-wave="2">Wave 2</button>
+            <button type="button" class="filter-pill" data-wave="3">Wave 3</button>
+            <button type="button" class="filter-pill" data-wave="4">Wave 4</button>
+            <button type="button" class="filter-pill" data-wave="5">Wave 5</button>
+            <button type="button" class="filter-pill" data-wave="6">Wave 6</button>
+            <button type="button" class="filter-pill" data-wave="7">Wave 7</button>
+            <button type="button" class="filter-pill" data-wave="8">Wave 8</button>
+            <button type="button" class="filter-pill" data-wave="9">Wave 9</button>
+            <button type="button" class="filter-pill" data-wave="10">Wave 10</button>
+          </div>
+        </div>
+        <div class="features-container" id="featuresContainer"></div>
+      </div>
+    </section>
+
+    <!-- Dedicated Sudharshan OS Section -->
     <section id="sudharshan-os" class="section-border">
       <div class="container">
         <span class="eyebrow mono">FUTURE LINUX OS DEVELOPMENT PLAN</span>
@@ -100,48 +216,88 @@
             <span class="badge mono">RUN ON FEDORA TODAY</span>
             <h3>Instant Bootable El Torito Preview ISO</h3>
             <p>Compile the x86 interactive boot monitor and boot it inside QEMU on Fedora Workstation in seconds:</p>
-            <pre class="code-block mono">make fedora-deps
+            <div class="code-wrap">
+              <button type="button" class="copy-btn">Copy</button>
+              <pre class="code-block mono">make fedora-deps
 make test
 make preview-iso
 make run-preview</pre>
+            </div>
           </div>
           <div class="card">
             <span class="badge mono">FEDORA BOOTC 43 PIPELINE</span>
             <h3>Full Immutable Live / Install ISO</h3>
             <p>Build the full Wayland + GNOME + PipeWire + Ollama + <code>sudharshand</code> bootable ISO via Podman &amp; <code>bootc-image-builder</code>:</p>
-            <pre class="code-block mono">make build-container
+            <div class="code-wrap">
+              <button type="button" class="copy-btn">Copy</button>
+              <pre class="code-block mono">make build-container
 make iso
 make smoke-test</pre>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- In-Browser Web Crypto File Verifier -->
+    <section id="verifier" class="section-border">
+      <div class="container">
+        <span class="eyebrow mono">ZERO-UPLOAD CRYPTOGRAPHIC PROOF</span>
+        <h2>Client-Side SHA-256 Release Verifier</h2>
+        <p class="lead">Drag and drop any downloaded installer or project file below to compute its SHA-256 hash locally using the W3C Web Crypto API with 0 uploads.</p>
+        <div class="panel">
+          <div class="verifier-dropzone" id="verifierDropzone" tabindex="0" role="button" aria-label="Drop file here or click to verify SHA256 checksum">
+            <div style="font-size:2rem; margin-bottom:8px;">🔒</div>
+            <strong style="color:var(--text); font-size:15px;">Drop installer file here or click to browse</strong>
+            <p style="color:var(--muted); font-size:13px; margin:6px 0 0;">Evaluated via <code>crypto.subtle.digest('SHA-256')</code> entirely in your browser.</p>
+            <input type="file" id="verifierFileInput" style="display:none;" aria-label="Select file for verification">
+          </div>
+          <div class="verifier-status" id="verifierStatus"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Accordion -->
     <section id="faq" class="section-border">
       <div class="container">
         <span class="eyebrow mono">SECURITY &amp; ARCHITECTURE FAQ</span>
         <h2>Frequently Asked Questions</h2>
         <div class="faq-list">
-          <details class="faq-item" open>
+          <details class="faq-item" id="faq-shell" open>
             <summary>How does the safety guard prevent shell escalation?</summary>
             <p>Sudharshan AI runs fail-closed with a 4-tier permission model (Read-Only, Safe-Write, Elevated-Confirm, Hard-Blocked), excludes arbitrary <code>shell_exec</code> from AI tool dispatch, sanitizes commands against fork bombs and pipe-to-shell patterns, and terminates all child processes immediately on the panic kill-switch.</p>
           </details>
-          <details class="faq-item">
+          <details class="faq-item" id="faq-fedora">
             <summary>Which packages run on Fedora Workstation?</summary>
             <p>Fedora Workstation 39–43 with GNOME Shell on Wayland, GTK4 / Libadwaita, PipeWire for local audio capture, Ollama for local Qwen 3.5 weights, and optional QEMU/Podman for building and booting Sudharshan OS ISOs.</p>
           </details>
-          <details class="faq-item">
+          <details class="faq-item" id="faq-vault">
             <summary>Where does the vault store encryption keys and chat logs?</summary>
             <p>Chat logs and RAG indexes stay in local SQLite WAL databases on your machine. Optional BYO API keys are isolated in OS hardware vaults (GNOME Keyring / libsecret on Fedora, Windows Credential Manager / DPAPI on Windows) and never leave your device unless you explicitly toggle Cloud Burst.</p>
           </details>
-          <details class="faq-item">
+          <details class="faq-item" id="faq-pro">
             <summary>How does the server sign Pro license keys?</summary>
             <p>Pro certificates use 2048-bit RSA asymmetric signatures verified completely offline in <code>bajrang_core.py</code> with zero client-side key minting and zero telemetry.</p>
+          </details>
+          <details class="faq-item" id="faq-ram">
+            <summary>What happens if my machine runs low on RAM?</summary>
+            <p>The engine continuously monitors host free RAM via <code>HardwareProfiler</code>. When free RAM drops below 2.5 GB, it automatically downgrades from <code>qwen3.5:4b</code> to <code>qwen3.5:2b-q4_K_M</code> with hysteresis to prevent out-of-memory lockups.</p>
           </details>
         </div>
       </div>
     </section>
   </main>
+
+  <!-- Global Command Palette Modal (Ctrl+K / Cmd+K) -->
+  <div class="cmd-modal" id="cmdModal" role="dialog" aria-modal="true" aria-label="Website Command Palette">
+    <div class="cmd-box">
+      <input type="text" class="cmd-input" id="cmdInput" placeholder="Type a command or jump to section (e.g. models, os, downloads, doctor)..." autocomplete="off">
+      <ul class="cmd-results" id="cmdResults"></ul>
+    </div>
+  </div>
+
+  <!-- Live Toast -->
+  <div class="toast-msg" id="toastMsg" role="alert" aria-live="polite">Copied to clipboard!</div>
 
   <footer class="site-footer">
     <div class="container">
@@ -164,6 +320,7 @@ make smoke-test</pre>
             <li><a href="docs.html">Architecture Docs</a></li>
             <li><a href="#models">Adaptive Models</a></li>
             <li><a href="#sudharshan-os">Sudharshan OS ISO</a></li>
+            <li><a href="#verifier">Local SHA-256 Verifier</a></li>
           </ul>
         </div>
         <div class="footer-col">
@@ -171,55 +328,472 @@ make smoke-test</pre>
           <ul>
             <li><a href="privacy.html">Privacy Policy</a></li>
             <li><a href="terms.html">Terms of Use</a></li>
-            <li><a href="credits.html">Credits</a></li>
+            <li><a href="credits.html">Credits &amp; Creator</a></li>
             <li><a href="mailto:kaushikramravuru@gmail.com">Contact</a></li>
           </ul>
         </div>
       </div>
       <div class="footer-bottom mono">
-        <span>&copy; 2026 Kaushik Ram Ravuru &bull; Sudharshan AI v1.0</span>
+        <span>&copy; 2026 Kaushik Ram Ravuru (@rkrworks &bull; CBIT Hyderabad) &bull; Sudharshan AI v1.0</span>
         <span>Precision Obsidian (#0B0B0D) &amp; Solar Orange (#FF5A1F)</span>
       </div>
     </div>
   </footer>
 
   <script>
-    const WAVES = [
-      { title: "Wave 1 — Core Intelligence & Multi-Model Orchestration", items: ["1. Adaptive RAM-aware 4B -> 2B model switcher", "2. Streaming token renderer with live tok/s & TTFT", "3. Hybrid rule + qwen3.5:0.8b intent router", "4. Strict JSON-schema tool caller with retry", "5. Multi-step autonomous planner (pause/resume/cancel)", "6. Rolling context window compactor", "7. Prompt template library with /slash triggers", "8. Side-by-side local model benchmark runner", "9. Offline-first Cloud Burst toggle gate", "10. Per-session system personas (Coder, SysAdmin, Tutor)"] },
-      { title: "Wave 2 — Persistent Local Memory & Semantic RAG", items: ["11. Local SQLite + vector index (qwen3-embedding:0.6b)", "12. Incremental background file indexer (MD/PDF/DOCX/Code)", "13. Hybrid BM25 + cosine vector search", "14. Clickable file:// source-cited answers", "15. Inspectable & editable episodic memory cards", "16. Project-scoped isolated RAG workspaces", "17. Instant clipboard-to-KB capture", "18. SHA-256 + semantic near-duplicate detector", "19. Auto-expiring zero-disk incognito mode", "20. PBKDF2 + HMAC encrypted backup & restore"] },
-      { title: "Wave 3 — Voice, Audio & Multimodal Perception", items: ["21. Hardened Goertzel + VAD wake-word engine", "22. Local whisper.cpp STT with auto language detect", "23. Local Piper neural TTS with barge-in interrupt", "24. Push-to-talk hotkey + hands-free mode", "25. Wayland/Windows screenshot -> qwen3.5 / glm-ocr", "26. Local meeting transcriber & action-item extractor", "27. Zero-bloat RMS audio waveform visualizer", "28. OCR-to-clipboard code & table extractor", "29. Spoken confirmation gate for high-impact actions", "30. Offline voice command macro workflows"] },
-      { title: "Wave 4 — Fail-Closed Security, Privacy & Governance", items: ["31. Hash-chained HMAC-signed tamper-evident audit log", "32. 4-tier permission model (Read -> Hard-Blocked)", "33. Interactive unified-diff command preview modal", "34. Automatic pre-action file rollback snapshots", "35. Regex + shlex shell command sanitizer", "36. Secret & PII redactor before logs or cloud burst", "37. OS keyring integration (libsecret / DPAPI)", "38. Network egress monitor & airplane-mode switch", "39. Automated SHA-256 integrity verifier", "40. Global panic kill-switch terminating child processes"] },
-      { title: "Wave 5 — Intelligent File System & Automation", items: ["41. NL batch file organizer with dry-run & 1-click undo", "42. Smart Downloads auto-classification daemon", "43. Content-aware smart renaming (invoices/MD/code)", "44. SHA-256 deduplication sweep (hardlink/trash)", "45. ZipSlip-safe archive inspect/extract/compress", "46. Disk space analyzer & safe cache recommendations", "47. NL file converter (CSV/JSON/MD/HTML)", "48. Folder watcher rule triggers", "49. 30-day quarantine trash bin with instant restore", "50. Cross-folder SHA-256 diff & smart sync"] },
-      { title: "Wave 6 — OS Control & Desktop Ergonomics", items: ["51. Fuzzy-search command palette launcher", "52. Native window management command planner", "53. SQLite clipboard history with pinned snippets", "54. System resource & thermal HUD", "55. NL system settings controller (brightness/volume/Wi-Fi)", "56. Smart Focus / DND mode + Pomodoro timer", "57. Urgency-based desktop notification triager", "58. App-aware contextual quick actions", "59. Plain-English cron & systemd timer generator", "60. Safe process manager with confirmation gate"] },
-      { title: "Wave 7 — Developer & Engineering Power Suite", items: ["61. Local Git conventional commit & conflict explainer", "62. Terminal stderr error explainer & safe fixes", "63. AST-aware symbol indexer (Python/JS/TS/Rust/Go/C)", "64. Docker/Podman & compose security validator", "65. Offline cURL parser & JSON-to-YAML converter", "66. Live regex workbench & explainer", "67. Automated Python unittest generator", "68. Localhost port & TCP service radar", "69. Interactive CLI flag translator", "70. Environment & PATH toolchain doctor"] },
-      { title: "Wave 8 — Knowledge, Productivity & Daily Workflow", items: ["71. Markdown knowledge vault with [[wikilink]] backlinks", "72. Structured paper & document executive reader", "73. SQLite task & reminder manager with .ics export", "74. Morning briefing generator (tasks/disk/git)", "75. SM-2 spaced repetition flashcard engine", "76. Safe AST calculator, unit & timezone converter", "77. Concise writing assistant & filler stripper", "78. Local .ics calendar parser & conflict detector", "79. Structured table extractor (Markdown & CSV)", "80. Privacy-first local daily activity digest"] },
-      { title: "Wave 9 — Extensibility, MCP & Plugin Ecosystem", items: ["81. First-class MCP JSON-RPC 2.0 client (stdio/SSE)", "82. Sandboxed plugin SDK with manifest capabilities", "83. Visual node-free workflow pipeline engine", "84. Static AST security scanner for imported plugins", "85. Localhost-only REST API with CSPRNG bearer auth", "86. CLI companion (ask, pipe, run, doctor, verify)", "87. Hot-reloadable custom JSON tool registry", "88. Local webhook & MQTT wildcard trigger bridge", "89. Isolated plugin subprocess supervisor", "90. Built-in tool developer sandbox with mock inputs"] },
-      { title: "Wave 10 — Packaging, Reliability & Polish", items: ["91. Native Fedora RPM, Flatpak & Windows WiX MSI specs", "92. Hardware-aware first-run onboarding wizard", "93. Self-healing sudharshan doctor diagnostics", "94. Graceful degradation matrix when offline", "95. WCAG AA contrast & keyboard accessibility audit", "96. Offline SHA256SUMS release integrity verifier", "97. Zero-telemetry dashboard (0 external bytes sent)", "98. Redacted local crash diagnostic ZIP reporter", "99. Full 100-feature + security fuzzing test suite", "100. Precision Obsidian web portal & interactive docs"] }
+    // 100 Features Matrix
+    const ALL_FEATURES = [
+      { wave: 1, title: "Adaptive RAM-aware 4B -> 2B model switcher", tags: "model ram switch qwen" },
+      { wave: 1, title: "Streaming token renderer with live tok/s & TTFT", tags: "stream token ttft speed" },
+      { wave: 1, title: "Hybrid rule + qwen3.5:0.8b intent router", tags: "router intent classify fast" },
+      { wave: 1, title: "Strict JSON-schema tool caller with retry", tags: "json schema tools function" },
+      { wave: 1, title: "Multi-step autonomous planner (pause/resume/cancel)", tags: "planner autonomous agent" },
+      { wave: 1, title: "Rolling context window compactor", tags: "context window token compactor" },
+      { wave: 1, title: "Prompt template library with /slash triggers", tags: "prompt template slash triggers" },
+      { wave: 1, title: "Side-by-side local model benchmark runner", tags: "benchmark eval performance" },
+      { wave: 1, title: "Offline-first Cloud Burst toggle gate", tags: "cloud burst offline gate fail-closed" },
+      { wave: 1, title: "Per-session system personas (Coder, SysAdmin, Tutor)", tags: "personas system coder admin tutor" },
+      { wave: 2, title: "Local SQLite + vector index (qwen3-embedding:0.6b)", tags: "sqlite vector rag embeddings" },
+      { wave: 2, title: "Incremental background file indexer (MD/PDF/DOCX/Code)", tags: "indexer files pdf markdown" },
+      { wave: 2, title: "Hybrid BM25 + cosine vector search", tags: "hybrid search bm25 cosine" },
+      { wave: 2, title: "Clickable file:// source-cited answers", tags: "citations source file links" },
+      { wave: 2, title: "Inspectable & editable episodic memory cards", tags: "memory episodic storage inspect" },
+      { wave: 2, title: "Project-scoped isolated RAG workspaces", tags: "project workspace isolation rag" },
+      { wave: 2, title: "Instant clipboard-to-KB capture", tags: "clipboard knowledge capture" },
+      { wave: 2, title: "SHA-256 + semantic near-duplicate detector", tags: "sha256 duplicate semantic detector" },
+      { wave: 2, title: "Auto-expiring zero-disk incognito mode", tags: "incognito privacy ephemeral" },
+      { wave: 2, title: "PBKDF2 + HMAC encrypted backup & restore", tags: "vault backup encryption pbkdf2 hmac" },
+      { wave: 3, title: "Hardened Goertzel + VAD wake-word engine", tags: "voice wake word goertzel vad" },
+      { wave: 3, title: "Local whisper.cpp STT with auto language detect", tags: "whisper stt speech-to-text audio" },
+      { wave: 3, title: "Local Piper neural TTS with barge-in interrupt", tags: "piper tts text-to-speech barge-in" },
+      { wave: 3, title: "Push-to-talk hotkey + hands-free mode", tags: "hotkey push-to-talk audio mic" },
+      { wave: 3, title: "Wayland/Windows screenshot -> qwen3.5 / glm-ocr", tags: "screenshot vision ocr glm" },
+      { wave: 3, title: "Local meeting transcriber & action-item extractor", tags: "meeting transcript actions notes" },
+      { wave: 3, title: "Zero-bloat RMS audio waveform visualizer", tags: "rms audio visualizer meter" },
+      { wave: 3, title: "OCR-to-clipboard code & table extractor", tags: "ocr table code extraction" },
+      { wave: 3, title: "Spoken confirmation gate for high-impact actions", tags: "confirmation spoken voice gate" },
+      { wave: 3, title: "Offline voice command macro workflows", tags: "voice macro automation workflows" },
+      { wave: 4, title: "Hash-chained HMAC-signed tamper-evident audit log", tags: "audit log hash chain hmac security" },
+      { wave: 4, title: "4-tier permission model (Read -> Hard-Blocked)", tags: "permissions security 4-tier fail-closed" },
+      { wave: 4, title: "Interactive unified-diff command preview modal", tags: "diff preview command modal safety" },
+      { wave: 4, title: "Automatic pre-action file rollback snapshots", tags: "rollback snapshots backup undo" },
+      { wave: 4, title: "Regex + shlex shell command sanitizer", tags: "sanitizer shell regex injection" },
+      { wave: 4, title: "Secret & PII redactor before logs or cloud burst", tags: "pii redactor secrets privacy" },
+      { wave: 4, title: "OS keyring integration (libsecret / DPAPI)", tags: "keyring libsecret dpapi credentials" },
+      { wave: 4, title: "Network egress monitor & airplane-mode switch", tags: "egress monitor airplane-mode network" },
+      { wave: 4, title: "Automated SHA-256 integrity verifier", tags: "sha256 integrity verifier release" },
+      { wave: 4, title: "Global panic kill-switch terminating child processes", tags: "kill-switch panic abort emergency" },
+      { wave: 5, title: "NL batch file organizer with dry-run & 1-click undo", tags: "organizer files batch undo" },
+      { wave: 5, title: "Smart Downloads auto-classification daemon", tags: "downloads daemon classify sort" },
+      { wave: 5, title: "Content-aware smart renaming (invoices/MD/code)", tags: "rename smart invoices code" },
+      { wave: 5, title: "SHA-256 deduplication sweep (hardlink/trash)", tags: "dedup sweep hardlinks trash" },
+      { wave: 5, title: "ZipSlip-safe archive inspect/extract/compress", tags: "zip zipslip archive extract" },
+      { wave: 5, title: "Disk space analyzer & safe cache recommendations", tags: "disk space cache cleanup" },
+      { wave: 5, title: "NL file converter (CSV/JSON/MD/HTML)", tags: "converter csv json markdown html" },
+      { wave: 5, title: "Folder watcher rule triggers", tags: "watcher folder rules automation" },
+      { wave: 5, title: "30-day quarantine trash bin with instant restore", tags: "quarantine trash restore safe" },
+      { wave: 5, title: "Cross-folder SHA-256 diff & smart sync", tags: "diff sync folders sha256" },
+      { wave: 6, title: "Fuzzy-search command palette launcher", tags: "palette command launcher search" },
+      { wave: 6, title: "Native window management command planner", tags: "window manager tiling layout" },
+      { wave: 6, title: "SQLite clipboard history with pinned snippets", tags: "clipboard history pins snippets" },
+      { wave: 6, title: "System resource & thermal HUD", tags: "hud thermal cpu ram resources" },
+      { wave: 6, title: "NL system settings controller (brightness/volume/Wi-Fi)", tags: "settings brightness volume wifi" },
+      { wave: 6, title: "Smart Focus / DND mode + Pomodoro timer", tags: "focus dnd pomodoro timer" },
+      { wave: 6, title: "Urgency-based desktop notification triager", tags: "notifications triage urgency" },
+      { wave: 6, title: "App-aware contextual quick actions", tags: "contextual actions quick apps" },
+      { wave: 6, title: "Plain-English cron & systemd timer generator", tags: "cron systemd timer generator" },
+      { wave: 6, title: "Safe process manager with confirmation gate", tags: "process manager kill ps safe" },
+      { wave: 7, title: "Local Git conventional commit & conflict explainer", tags: "git commit conventional conflicts" },
+      { wave: 7, title: "Terminal stderr error explainer & safe fixes", tags: "terminal stderr errors fixes" },
+      { wave: 7, title: "AST-aware symbol indexer (Python/JS/TS/Rust/Go/C)", tags: "ast symbols indexer code ctags" },
+      { wave: 7, title: "Docker/Podman & compose security validator", tags: "docker podman compose security" },
+      { wave: 7, title: "Offline cURL parser & JSON-to-YAML converter", tags: "curl yaml json converter" },
+      { wave: 7, title: "Live regex workbench & explainer", tags: "regex workbench debugger" },
+      { wave: 7, title: "Automated Python unittest generator", tags: "test generator unittest pytest" },
+      { wave: 7, title: "Localhost port & TCP service radar", tags: "ports tcp localhost radar" },
+      { wave: 7, title: "Interactive CLI flag translator", tags: "cli flags translator bash" },
+      { wave: 7, title: "Environment & PATH toolchain doctor", tags: "path environment doctor toolchain" },
+      { wave: 8, title: "Markdown knowledge vault with [[wikilink]] backlinks", tags: "wikilink backlinks markdown vault" },
+      { wave: 8, title: "Structured paper & document executive reader", tags: "paper reader executive summary" },
+      { wave: 8, title: "SQLite task & reminder manager with .ics export", tags: "tasks reminders ics todo" },
+      { wave: 8, title: "Morning briefing generator (tasks/disk/git)", tags: "briefing morning summary digest" },
+      { wave: 8, title: "SM-2 spaced repetition flashcard engine", tags: "sm-2 flashcards study learning" },
+      { wave: 8, title: "Safe AST calculator, unit & timezone converter", tags: "calculator ast units timezone" },
+      { wave: 8, title: "Concise writing assistant & filler stripper", tags: "writing assistant concise editor" },
+      { wave: 8, title: "Local .ics calendar parser & conflict detector", tags: "calendar ics conflicts parser" },
+      { wave: 8, title: "Structured table extractor (Markdown & CSV)", tags: "tables markdown csv extractor" },
+      { wave: 8, title: "Privacy-first local daily activity digest", tags: "digest daily activity privacy" },
+      { wave: 9, title: "First-class MCP JSON-RPC 2.0 client (stdio/SSE)", tags: "mcp json-rpc client plugins" },
+      { wave: 9, title: "Sandboxed plugin SDK with manifest capabilities", tags: "sdk plugin sandbox manifest" },
+      { wave: 9, title: "Visual node-free workflow pipeline engine", tags: "pipeline workflow visual engine" },
+      { wave: 9, title: "Static AST security scanner for imported plugins", tags: "ast scanner security plugins" },
+      { wave: 9, title: "Localhost-only REST API with CSPRNG bearer auth", tags: "api rest bearer localhost auth" },
+      { wave: 9, title: "CLI companion (ask, pipe, run, doctor, verify)", tags: "cli companion ask pipe run doctor" },
+      { wave: 9, title: "Hot-reloadable custom JSON tool registry", tags: "registry json tools hot-reload" },
+      { wave: 9, title: "Local webhook & MQTT wildcard trigger bridge", tags: "webhook mqtt triggers bridge" },
+      { wave: 9, title: "Isolated plugin subprocess supervisor", tags: "supervisor subprocess isolate plugin" },
+      { wave: 9, title: "Built-in tool developer sandbox with mock inputs", tags: "sandbox mock inputs developer" },
+      { wave: 10, title: "Native Fedora RPM, Flatpak & Windows WiX MSI specs", tags: "rpm flatpak msi wix packaging" },
+      { wave: 10, title: "Hardware-aware first-run onboarding wizard", tags: "wizard onboarding preflight hardware" },
+      { wave: 10, title: "Self-healing sudharshan doctor diagnostics", tags: "doctor diagnostics self-healing" },
+      { wave: 10, title: "Graceful degradation matrix when offline", tags: "degradation matrix offline fallback" },
+      { wave: 10, title: "WCAG AA contrast & keyboard accessibility audit", tags: "wcag accessibility contrast audit" },
+      { wave: 10, title: "Offline SHA256SUMS release integrity verifier", tags: "sha256sums release verifier offline" },
+      { wave: 10, title: "Zero-telemetry dashboard (0 external bytes sent)", tags: "telemetry dashboard zero egress" },
+      { wave: 10, title: "Redacted local crash diagnostic ZIP reporter", tags: "crash reporter redact diagnostic zip" },
+      { wave: 10, title: "Full 100-feature + security fuzzing test suite", tags: "tests suite fuzzing security 100" },
+      { wave: 10, title: "Precision Obsidian web portal & interactive docs", tags: "portal docs web precision obsidian" }
     ];
 
-    const tabsEl = document.getElementById("waveTabs");
-    const titleEl = document.getElementById("waveTitle");
-    const listEl = document.getElementById("waveList");
+    // Official checksums manifest embedded for offline client-side verification
+    const OFFICIAL_CHECKSUMS = {
+      "setup_fedora.sh": "d74cfc1341d3c9ba8b849e75525547472cb33560731df4a224a91a92e10e6a88",
+      "setup_windows.bat": "9809930fca6a19f30ca887a052ff60a0f69a1b1a7746c2ef50e1811e5124d3cb",
+      "setup_linux.sh": "ff54c1537213bb1ee67b5e8282362f689e414c514d84f4e1f7d2fbf0138ae341",
+      "sudharshan_cli.py": "5a41be7425176bb873c33215682855f41857c6691490217ec23f815858cf080a"
+    };
 
-    function renderWave(idx) {
-      const w = WAVES[idx];
-      titleEl.textContent = w.title;
-      listEl.innerHTML = w.items.map(it => `<li>${it}</li>`).join("");
-      Array.from(tabsEl.children).forEach((btn, i) => btn.setAttribute("aria-selected", i === idx ? "true" : "false"));
+    // 1. Visitor OS Auto-Detection
+    function detectVisitorOS() {
+      const ua = navigator.userAgent || "";
+      const badge = document.getElementById("osDetectBadge");
+      const heroBtn = document.getElementById("heroDownloadCta");
+      let osName = "Universal Linux / macOS";
+      let downloadLink = "downloads.html";
+
+      if (/Fedora|Red Hat|RHEL/i.test(ua)) {
+        osName = "Fedora Workstation (Wayland)";
+        downloadLink = "downloads.html#fedora";
+      } else if (/Windows|Win32|Win64/i.test(ua)) {
+        osName = "Windows 11 (x64)";
+        downloadLink = "downloads.html#windows";
+      } else if (/Macintosh|Mac OS/i.test(ua)) {
+        osName = "macOS (Apple Silicon / Intel)";
+        downloadLink = "downloads.html#linux";
+      } else if (/Linux/i.test(ua)) {
+        osName = "Linux (Debian / Arch / SUSE)";
+        downloadLink = "downloads.html#linux";
+      }
+
+      badge.textContent = `Detected OS: ${osName} — Primary Installer Ready`;
+      heroBtn.href = downloadLink;
+    }
+    detectVisitorOS();
+
+    // 2. Copy to Clipboard with Live Toast
+    function showToast(msg) {
+      const toast = document.getElementById("toastMsg");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+    document.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pre = btn.nextElementSibling;
+        if (pre) {
+          navigator.clipboard.writeText(pre.textContent.trim()).then(() => {
+            showToast("Copied command to clipboard!");
+            btn.textContent = "Copied!";
+            setTimeout(() => btn.textContent = "Copy", 1800);
+          }).catch(() => {
+            showToast("Copy failed");
+          });
+        }
+      });
+    });
+
+    // 3. Command Palette Modal (Ctrl+K / Cmd+K)
+    const cmdModal = document.getElementById("cmdModal");
+    const cmdInput = document.getElementById("cmdInput");
+    const cmdResults = document.getElementById("cmdResults");
+    const cmdPalBtn = document.getElementById("cmdPalBtn");
+
+    const PALETTE_ITEMS = [
+      { title: "Download Desktop Installers", cat: "Download", href: "downloads.html" },
+      { title: "Architecture Documentation", cat: "Docs", href: "docs.html" },
+      { title: "Adaptive Multi-Model Engine", cat: "Section", href: "#models" },
+      { title: "System Architecture Inspector", cat: "Section", href: "#architecture" },
+      { title: "Hardware RAM Calculator", cat: "Tool", href: "#recommender" },
+      { title: "100 Verified Features", cat: "Section", href: "#waves" },
+      { title: "Sudharshan OS Roadmap & ISO", cat: "Section", href: "#sudharshan-os" },
+      { title: "SHA-256 Release Verifier", cat: "Tool", href: "#verifier" },
+      { title: "Security & Architecture FAQ", cat: "Section", href: "#faq" },
+      { title: "Credits & Engineering Authorship", cat: "Page", href: "credits.html" },
+      { title: "Privacy Policy (Zero Telemetry)", cat: "Page", href: "privacy.html" },
+      { title: "Terms of Use", cat: "Page", href: "terms.html" },
+      { title: "CLI: sudharshan ask", cat: "Command", action: () => setTerminalCmd("ask") },
+      { title: "CLI: sudharshan doctor", cat: "Command", action: () => setTerminalCmd("doctor") },
+      { title: "ISO: make preview-iso", cat: "Build", action: () => setTerminalCmd("iso") }
+    ];
+
+    function openPalette() {
+      cmdModal.classList.add("open");
+      cmdInput.value = "";
+      renderPaletteResults("");
+      setTimeout(() => cmdInput.focus(), 50);
+    }
+    function closePalette() {
+      cmdModal.classList.remove("open");
+    }
+    cmdPalBtn.addEventListener("click", openPalette);
+    cmdModal.addEventListener("click", (e) => {
+      if (e.target === cmdModal) closePalette();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (cmdModal.classList.contains("open")) closePalette(); else openPalette();
+      } else if (e.key === "Escape" && cmdModal.classList.contains("open")) {
+        closePalette();
+      }
+    });
+
+    function renderPaletteResults(query) {
+      cmdResults.innerHTML = "";
+      const q = query.toLowerCase().trim();
+      const filtered = PALETTE_ITEMS.filter(it => !q || it.title.toLowerCase().includes(q) || it.cat.toLowerCase().includes(q));
+      filtered.forEach((item, idx) => {
+        const li = document.createElement("li");
+        li.className = "cmd-item" + (idx === 0 ? " selected" : "");
+        li.innerHTML = `<span>${item.title}</span><span class="cmd-cat">${item.cat}</span>`;
+        li.addEventListener("click", () => {
+          closePalette();
+          if (item.href) window.location.href = item.href;
+          else if (item.action) item.action();
+        });
+        cmdResults.appendChild(li);
+      });
+    }
+    cmdInput.addEventListener("input", (e) => renderPaletteResults(e.target.value));
+
+    // 4. Feature Explorer Search & Filtering
+    const searchInput = document.getElementById("featureSearch");
+    const container = document.getElementById("featuresContainer");
+    let currentWaveFilter = "all";
+
+    function filterFeatures() {
+      const q = searchInput.value.toLowerCase().trim();
+      container.innerHTML = "";
+      const matches = ALL_FEATURES.filter(f => {
+        const matchesWave = (currentWaveFilter === "all" || f.wave === parseInt(currentWaveFilter, 10));
+        const matchesText = !q || f.title.toLowerCase().includes(q) || f.tags.toLowerCase().includes(q);
+        return matchesWave && matchesText;
+      });
+
+      if (matches.length === 0) {
+        container.innerHTML = `<div style="grid-column:1/-1; padding:24px; text-align:center; color:var(--muted);">No matching features found for "${q}".</div>`;
+        return;
+      }
+
+      matches.forEach(f => {
+        const el = document.createElement("article");
+        el.className = "feature-item";
+        el.innerHTML = `<span class="feat-wave mono">WAVE ${f.wave}</span><div class="feat-title">${f.title}</div>`;
+        container.appendChild(el);
+      });
     }
 
-    WAVES.forEach((_, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "wave-tab mono";
-      btn.setAttribute("role", "tab");
-      btn.textContent = `Wave ${idx + 1}`;
-      btn.addEventListener("click", () => renderWave(idx));
-      tabsEl.appendChild(btn);
+    document.querySelectorAll(".filter-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("active"));
+        pill.classList.add("active");
+        currentWaveFilter = pill.getAttribute("data-wave");
+        filterFeatures();
+      });
     });
-    renderWave(0);
+    searchInput.addEventListener("input", filterFeatures);
+    filterFeatures();
 
-    // Lightweight Canvas Tensor Orb (zero WebGL bloat, respects reduced-motion)
+    // 5. RAM & Hardware Model Recommender
+    const ramSlider = document.getElementById("ramSlider");
+    const ramVal = document.getElementById("ramVal");
+    const recStatus = document.getElementById("recStatus");
+    const recDesc = document.getElementById("recDesc");
+    const recSpec = document.getElementById("recSpec");
+
+    ramSlider.addEventListener("input", () => {
+      const gb = parseInt(ramSlider.value, 10);
+      ramVal.textContent = `${gb} GB`;
+      if (gb < 3) {
+        recStatus.textContent = "⚠️ Critical Low-RAM Stack (Auto-Downgrade Active)";
+        recStatus.style.color = "var(--warn)";
+        recDesc.textContent = "Host RAM is constrained. Engine automatically locks to qwen3.5:2b-q4_K_M with ZRAM swap compression.";
+        recSpec.innerHTML = `<div>Active Brain: <strong>qwen3.5:2b-q4_K_M</strong> &bull; Memory: 1.3 GB</div><div>OOM Guard: Landlock + Strict cgroup isolation enabled</div><div>Cloud Burst: Available for complex requests if API key configured</div>`;
+      } else if (gb <= 8) {
+        recStatus.textContent = "Standard Local Stack (Recommended Daily Driver)";
+        recStatus.style.color = "var(--text)";
+        recDesc.textContent = "Optimal daily workstation tier with sub-second intent classification and 4B tool reasoning.";
+        recSpec.innerHTML = `<div>Primary: <strong>qwen3.5:4b (Q4_K_M)</strong> &bull; VRAM: ~2.8 GB</div><div>Router: <strong>qwen3.5:0.8b</strong> &bull; Sub-second intent classifier</div><div>Hysteresis Guard: Drops to 2B if free host memory dips below 2.5 GB</div>`;
+      } else if (gb <= 16) {
+        recStatus.textContent = "Pro Engineering & Local RAG Stack";
+        recStatus.style.color = "var(--ok)";
+        recDesc.textContent = "Abundant headroom for dual local reasoning models, vector embeddings, and background indexing.";
+        recSpec.innerHTML = `<div>Primary: <strong>qwen3.5:4b</strong> + <strong>phi4-mini</strong> (selectable reasoning alternate)</div><div>Embeddings: <strong>qwen3-embedding:0.6b</strong> (hybrid SQLite vector RAG)</div><div>Vision & OCR: <strong>glm-ocr</strong> resident in host cache</div>`;
+      } else {
+        recStatus.textContent = "Full Neural Workstation & Audio Studio";
+        recStatus.style.color = "var(--ok)";
+        recDesc.textContent = "Zero-latency multi-modal studio: local Whisper STT, Piper TTS, and Qwen 3.5 run concurrently.";
+        recSpec.innerHTML = `<div>Concurrent Models: 4B Brain + Phi-4 + whisper.cpp STT + Piper TTS</div><div>Disk Cache: 8 GB zero-copy shared memory buffer</div><div>Telemetry Egress: Strictly 0 B External Network Bytes</div>`;
+      }
+    });
+
+    // 6. Web Crypto API SHA-256 Drag-and-Drop Verifier
+    const dropzone = document.getElementById("verifierDropzone");
+    const fileInput = document.getElementById("verifierFileInput");
+    const verStatus = document.getElementById("verifierStatus");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files.length) handleFile(e.target.files[0]);
+    });
+
+    async function handleFile(file) {
+      verStatus.className = "verifier-status";
+      verStatus.style.display = "block";
+      verStatus.textContent = `Computing SHA-256 checksum for "${file.name}" locally via Web Crypto API...`;
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashHex = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+        
+        const official = OFFICIAL_CHECKSUMS[file.name];
+        if (official) {
+          if (official.toLowerCase() === hashHex.toLowerCase()) {
+            verStatus.className = "verifier-status pass";
+            verStatus.innerHTML = `✅ <strong>VERIFIED MATCH</strong> &bull; File: <code>${file.name}</code><br>Hash: <code>${hashHex}</code><br>Official release signature matched successfully with 0 uploads.`;
+          } else {
+            verStatus.className = "verifier-status fail";
+            verStatus.innerHTML = `❌ <strong>CHECKSUM MISMATCH</strong> &bull; File: <code>${file.name}</code><br>Calculated: <code>${hashHex}</code><br>Expected: <code>${official}</code>`;
+          }
+        } else {
+          verStatus.className = "verifier-status pass";
+          verStatus.innerHTML = `ℹ️ <strong>LOCAL SHA-256 COMPUTED</strong> &bull; File: <code>${file.name}</code><br>Hash: <code>${hashHex}</code><br>Verify against the root <a href="SHA256SUMS" style="color:var(--accent);">SHA256SUMS</a> manifest.`;
+        }
+      } catch (err) {
+        verStatus.className = "verifier-status fail";
+        verStatus.textContent = `Error reading file: ${err.message}`;
+      }
+    }
+
+    // 7. Interactive SVG Architecture Inspector
+    const ARCH_DETAILS = {
+      hud: {
+        badge: "UI SUBSYSTEM",
+        title: "Desktop HUD & CLI Companion",
+        desc: "Thread-safe Tkinter HUD on Windows 11 with dark titlebars; native GNOME Shell Extension on Fedora Wayland. Communicates via Unix/loopback socket listeners with panic kill-switch.",
+        items: ["Egress: 0 B External Bytes Transmitted", "IPC: Loopback TCP / AF_UNIX Socket", "Kill-Switch: Ctrl+Shift+K &bull; Aborts streams & processes"]
+      },
+      engine: {
+        badge: "INFERENCE ENGINE",
+        title: "Adaptive Multi-Model Neural Stack",
+        desc: "Powered by local Ollama daemon. Routes fast intent queries to qwen3.5:0.8b before engaging the primary 4B brain. Auto-downgrades to 2B if free RAM drops below 2.5 GB.",
+        items: ["Primary: qwen3.5:4b (Q4_K_M)", "Fallback: qwen3.5:2b-q4_K_M (Low-RAM)", "Reasoning: phi4-mini &bull; Embeddings: qwen3-embedding:0.6b"]
+      },
+      security: {
+        badge: "FAIL-CLOSED GOVERNANCE",
+        title: "Fail-Closed Security & Audit Ledger",
+        desc: "Enforces 4-tier permission model (Read-Only, Safe-Write, Elevated-Confirm, Hard-Blocked). Every action is hashed into an HMAC-signed tamper-evident ledger.",
+        items: ["Sanitizer: Blocks fork bombs, pipe-to-shell, & trampoline execution", "Snapshots: Pre-action file backups with 1-click restore", "Signatures: 2048-bit RSA offline license verifier"]
+      },
+      rag: {
+        badge: "LOCAL KNOWLEDGE",
+        title: "Local SQLite Vector RAG & Vault",
+        desc: "Incremental file indexer generates cosine embeddings stored in local SQLite WAL databases. Encrypted memory backups protected via PBKDF2 + HMAC.",
+        items: ["Index: PDF, Markdown, DOCX, Source Code", "Storage: Pure SQLite WAL on local disk", "Vault: OS Keyring isolation (DPAPI / libsecret)"]
+      },
+      os: {
+        badge: "IMMUTABLE LINUX OS",
+        title: "Sudharshan OS (Fedora 43 Bootc)",
+        desc: "Next-generation immutable AI operating system featuring sudharshand Unix daemon, kernel cgroup ai-inference.slice, and Landlock sandbox confinement.",
+        items: ["ISO: El Torito preview ISO & Bootc full live image", "Isolation: eBPF network guard & systemd slice", "Tooling: Built and tested via reproducible Makefile"]
+      }
+    };
+
+    document.querySelectorAll(".arch-node").forEach(node => {
+      node.addEventListener("click", () => {
+        document.querySelectorAll(".arch-node").forEach(n => n.classList.remove("active"));
+        node.classList.add("active");
+        const key = node.getAttribute("data-subsystem");
+        const data = ARCH_DETAILS[key];
+        if (data) {
+          document.getElementById("inspBadge").textContent = data.badge;
+          document.getElementById("inspTitle").textContent = data.title;
+          document.getElementById("inspDesc").textContent = data.desc;
+          document.getElementById("inspList").innerHTML = data.items.map(it => `<li>${it}</li>`).join("");
+        }
+      });
+    });
+
+    // 8. Interactive Terminal Playground
+    const termOutput = document.getElementById("terminalOutput");
+    const TERMINAL_OUTPUTS = {
+      ask: `<div><span class="accent">$</span> sudharshan ask "extract invoice table via ocr"</div>
+<div><span class="ok">[ROUTER]</span> qwen3.5:0.8b &rarr; intent=ocr &rarr; model=glm-ocr</div>
+<div><span class="ok">[GUARD]</span> 4-tier=READ_ONLY &bull; egress=0 B &bull; free_ram=6.4 GB</div>
+<div><span class="ok">[RESULT]</span> Markdown table extracted from screen region with 100% confidence.</div>`,
+      doctor: `<div><span class="accent">$</span> sudharshan doctor</div>
+<div><span class="ok">[PASS]</span> SQLite WAL Storage &bull; Integrity check OK</div>
+<div><span class="ok">[PASS]</span> Local Ollama Daemon &bull; Online at 127.0.0.1:11434 (v0.5.12)</div>
+<div><span class="ok">[PASS]</span> Model Weights &bull; qwen3.5:4b present</div>
+<div><span class="ok">[PASS]</span> Audio Input Device &bull; PipeWire / WASAPI active</div>
+<div><span class="ok">[SUCCESS]</span> All preflight diagnostics healthy. System ready.</div>`,
+      iso: `<div><span class="accent">$</span> make preview-iso</div>
+<div>[1/4] Compiling interactive boot monitor (boot/iso_monitor.c)...</div>
+<div>[2/4] Generating El Torito hybrid ISO image...</div>
+<div>[3/4] Injecting kernel parameters: sudharshan.offline=1 console=tty0</div>
+<div><span class="ok">[ISO]</span> SudharshanOS-Bootable-Preview.iso ready (1.2 MB).</div>`,
+      run: `<div><span class="accent">$</span> make run-preview</div>
+<div>[QEMU] Launching Sudharshan OS Preview in isolated sandbox...</div>
+<div>[BOOT] Sudharshan OS Neural Bus Initialized (sudharshand active)</div>
+<div>[BUS] Listening on /run/sudharshan/neural.sock (cgroup: ai-inference.slice)</div>
+<div><span class="ok">[READY]</span> Interactive desktop shell spawned on Wayland compositor.</div>`
+    };
+
+    function setTerminalCmd(cmd) {
+      document.querySelectorAll(".term-tab-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-cmd") === cmd));
+      termOutput.innerHTML = TERMINAL_OUTPUTS[cmd] || "";
+    }
+    document.querySelectorAll(".term-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => setTerminalCmd(btn.getAttribute("data-cmd")));
+    });
+
+    // 10. Deep-linkable FAQ hash opening
+    function checkFaqHash() {
+      if (window.location.hash && window.location.hash.startsWith("#faq-")) {
+        const target = document.querySelector(window.location.hash);
+        if (target && target.tagName === "DETAILS") {
+          target.open = true;
+          target.scrollIntoView({ behavior: "smooth" });
+        }
+      }
+    }
+    window.addEventListener("hashchange", checkFaqHash);
+    checkFaqHash();
+
+    // 11. Density Toggle
+    const densityBtn = document.getElementById("densityBtn");
+    densityBtn.addEventListener("click", () => {
+      const isCompact = document.body.getAttribute("data-density") === "compact";
+      if (isCompact) {
+        document.body.removeAttribute("data-density");
+        densityBtn.textContent = "Density: 5";
+      } else {
+        document.body.setAttribute("data-density", "compact");
+        densityBtn.textContent = "Density: 7 (Compact)";
+      }
+    });
+
+    // Canvas Tensor Orb (zero WebGL bloat, respects reduced-motion)
     const canvas = document.getElementById("tensorOrb");
     const ctx = canvas.getContext("2d");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

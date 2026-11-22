@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Downloads — Sudharshan AI v1.0 &amp; Sudharshan OS</title>
+  <meta name="description" content="Official verified offline desktop installers and bootable ISO images for Sudharshan AI v1.0 on Fedora Workstation and Windows 11.">
+  <meta property="og:title" content="Downloads — Sudharshan AI v1.0 &amp; Sudharshan OS">
+  <meta property="og:description" content="Verified offline installers for Fedora, Windows 11, and Linux/macOS. 100% private with zero telemetry.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="share.jpg">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,60 +22,253 @@
       <nav class="nav-links" aria-label="Primary Navigation">
         <a href="index.html">Home</a>
         <a href="docs.html">Architecture Docs</a>
+        <a href="credits.html">Credits</a>
         <a href="privacy.html">Privacy</a>
         <a href="terms.html">Terms</a>
       </nav>
-      <a href="https://github.com/rkrworks/Sudharshan-AI/releases/latest" class="btn btn-primary" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+      <div class="nav-controls">
+        <button type="button" class="cmd-palette-trigger" id="cmdPalBtn">⌘K Palette</button>
+        <a href="https://github.com/rkrworks/Sudharshan-AI/releases/latest" class="btn btn-primary" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+      </div>
     </div>
   </header>
 
   <main>
     <section>
       <div class="container">
+        <div id="osDetectBadge" class="os-badge mono">Detecting your OS...</div>
         <span class="eyebrow mono">VERIFIED OFFLINE INSTALLERS &bull; SHA256SUMS</span>
         <h1>Download Sudharshan AI v1.0</h1>
         <p class="lead">Choose your platform below. Every installer defaults to the local adaptive <code>qwen3.5:4b</code> engine with zero telemetry.</p>
+        
         <div class="grid-3">
-          <article class="card">
+          <article class="card" id="card-fedora">
             <span class="badge mono">FEDORA WORKSTATION 39–43</span>
             <h3>Fedora GNOME Wayland</h3>
             <p>Native GTK4/Libadwaita HUD, PipeWire voice studio, and <code>sudharshan</code> CLI companion.</p>
-            <pre class="code-block mono">curl -fsSL https://raw.githubusercontent.com/rkrworks/Sudharshan-AI/main/setup_fedora.sh | bash</pre>
-            <a href="https://raw.githubusercontent.com/rkrworks/Sudharshan-AI/main/setup_fedora.sh" class="btn btn-primary" style="margin-top:12px;">Download setup_fedora.sh</a>
+            <div class="code-wrap">
+              <button type="button" class="copy-btn">Copy</button>
+              <pre class="code-block mono">curl -fsSL https://raw.githubusercontent.com/rkrworks/Sudharshan-AI/main/setup_fedora.sh | bash</pre>
+            </div>
+            <a href="https://raw.githubusercontent.com/rkrworks/Sudharshan-AI/main/setup_fedora.sh" class="btn btn-primary" id="btn-fedora" style="margin-top:14px;">Download setup_fedora.sh</a>
           </article>
-          <article class="card">
+
+          <article class="card" id="card-windows">
             <span class="badge mono">WINDOWS 11 (x64)</span>
             <h3>Windows Desktop App</h3>
             <p>Precision Obsidian HUD, DPAPI credential isolation, and WiX MSI / pre-flight installer.</p>
-            <pre class="code-block mono">setup_windows.bat</pre>
-            <a href="https://raw.githubusercontent.com/rkrworks/Sudharshan-AI/main/setup_windows.bat" class="btn btn-primary" style="margin-top:12px;">Download setup_windows.bat</a>
+            <div class="code-wrap">
+              <button type="button" class="copy-btn">Copy</button>
+              <pre class="code-block mono">setup_windows.bat</pre>
+            </div>
+            <a href="https://raw.githubusercontent.com/rkrworks/Sudharshan-AI/main/setup_windows.bat" class="btn btn-primary" id="btn-windows" style="margin-top:14px;">Download setup_windows.bat</a>
           </article>
-          <article class="card">
+
+          <article class="card" id="card-linux">
             <span class="badge mono">LINUX &amp; MACOS</span>
             <h3>Universal Linux / macOS</h3>
-            <p>Supports dnf, apt, pacman, zypper, apk, and Apple Silicon / macOS adapters.</p>
-            <pre class="code-block mono">curl -fsSL https://raw.githubusercontent.com/rkrworks/Sudharshan-AI/main/setup_linux.sh | bash</pre>
-            <a href="https://raw.githubusercontent.com/rkrworks/Sudharshan-AI/main/setup_linux.sh" class="btn btn-secondary" style="margin-top:12px;">Download setup_linux.sh</a>
+            <p>Supports dnf, apt, pacman, zypper, apk, and Apple Silicon / macOS platform adapters.</p>
+            <div class="code-wrap">
+              <button type="button" class="copy-btn">Copy</button>
+              <pre class="code-block mono">curl -fsSL https://raw.githubusercontent.com/rkrworks/Sudharshan-AI/main/setup_linux.sh | bash</pre>
+            </div>
+            <a href="https://raw.githubusercontent.com/rkrworks/Sudharshan-AI/main/setup_linux.sh" class="btn btn-secondary" id="btn-linux" style="margin-top:14px;">Download setup_linux.sh</a>
           </article>
         </div>
 
-        <div class="panel" style="margin-top:28px;">
-          <h3>Cryptographic Verification</h3>
-          <p style="color:var(--muted); margin:0 0 12px;">Verify every release file offline against our signed manifest:</p>
-          <div class="cta-row">
-            <a href="SHA256SUMS" class="btn btn-secondary mono">View SHA256SUMS</a>
-            <a href="docs.html" class="btn btn-secondary">Read Architecture Docs</a>
+        <!-- In-Browser Web Crypto File Verifier -->
+        <div class="panel" style="margin-top:36px;">
+          <span class="eyebrow mono">CLIENT-SIDE WEB CRYPTO VERIFICATION</span>
+          <h3>Cryptographic SHA-256 Release Verifier</h3>
+          <p style="color:var(--muted); margin:0 0 16px;">Verify any downloaded installer or binary offline in your browser before executing. Calculated using <code>crypto.subtle.digest('SHA-256')</code> with 0 uploads.</p>
+          <div class="verifier-dropzone" id="verifierDropzone" tabindex="0" role="button" aria-label="Drop file here or click to verify SHA256 checksum">
+            <div style="font-size:2rem; margin-bottom:8px;">🔒</div>
+            <strong style="color:var(--text); font-size:15px;">Drop installer here or click to browse</strong>
+            <p style="color:var(--muted); font-size:13px; margin:6px 0 0;">Computes SHA-256 hash locally in memory without transmitting any data.</p>
+            <input type="file" id="verifierFileInput" style="display:none;" aria-label="Select file for verification">
+          </div>
+          <div class="verifier-status" id="verifierStatus"></div>
+          <div class="cta-row" style="margin-top:18px;">
+            <a href="SHA256SUMS" class="btn btn-secondary mono">View SHA256SUMS Manifest</a>
+            <a href="docs.html" class="btn btn-secondary">Architecture Documentation</a>
           </div>
         </div>
       </div>
     </section>
   </main>
 
+  <!-- Global Command Palette Modal (Ctrl+K / Cmd+K) -->
+  <div class="cmd-modal" id="cmdModal" role="dialog" aria-modal="true" aria-label="Website Command Palette">
+    <div class="cmd-box">
+      <input type="text" class="cmd-input" id="cmdInput" placeholder="Type a command or jump to section (e.g. windows, fedora, docs, home)..." autocomplete="off">
+      <ul class="cmd-results" id="cmdResults"></ul>
+    </div>
+  </div>
+
+  <div class="toast-msg" id="toastMsg" role="alert" aria-live="polite">Copied to clipboard!</div>
+
   <footer class="site-footer">
     <div class="container footer-bottom mono" style="margin-top:0; border-top:none; padding-top:0;">
-      <span>&copy; 2026 Kaushik Ram Ravuru &bull; Sudharshan AI v1.0</span>
-      <span><a href="index.html">Home</a> &bull; <a href="docs.html">Docs</a> &bull; <a href="privacy.html">Privacy</a> &bull; <a href="terms.html">Terms</a></span>
+      <span>&copy; 2026 Kaushik Ram Ravuru (@rkrworks &bull; CBIT Hyderabad) &bull; Sudharshan AI v1.0</span>
+      <span><a href="index.html">Home</a> &bull; <a href="docs.html">Docs</a> &bull; <a href="credits.html">Credits</a> &bull; <a href="privacy.html">Privacy</a> &bull; <a href="terms.html">Terms</a></span>
     </div>
   </footer>
+
+  <script>
+    const OFFICIAL_CHECKSUMS = {
+      "setup_fedora.sh": "d74cfc1341d3c9ba8b849e75525547472cb33560731df4a224a91a92e10e6a88",
+      "setup_windows.bat": "9809930fca6a19f30ca887a052ff60a0f69a1b1a7746c2ef50e1811e5124d3cb",
+      "setup_linux.sh": "ff54c1537213bb1ee67b5e8282362f689e414c514d84f4e1f7d2fbf0138ae341",
+      "sudharshan_cli.py": "5a41be7425176bb873c33215682855f41857c6691490217ec23f815858cf080a"
+    };
+
+    // 1. OS Auto-detection & Highlight
+    function detectOS() {
+      const ua = navigator.userAgent || "";
+      const badge = document.getElementById("osDetectBadge");
+      let os = "Universal Linux / macOS";
+      let highlightId = "card-linux";
+
+      if (/Fedora|Red Hat|RHEL/i.test(ua)) {
+        os = "Fedora Workstation (Wayland)";
+        highlightId = "card-fedora";
+      } else if (/Windows|Win32|Win64/i.test(ua)) {
+        os = "Windows 11 (x64)";
+        highlightId = "card-windows";
+      } else if (/Macintosh|Mac OS/i.test(ua)) {
+        os = "macOS (Apple Silicon / Intel)";
+        highlightId = "card-linux";
+      }
+
+      badge.textContent = `Detected OS: ${os} — Highlighted below`;
+      const card = document.getElementById(highlightId);
+      if (card) {
+        card.style.borderColor = "var(--accent)";
+        card.style.boxShadow = "0 0 20px rgba(255, 90, 31, 0.25)";
+      }
+    }
+    detectOS();
+
+    // 2. Clipboard Copy Buttons
+    function showToast(msg) {
+      const toast = document.getElementById("toastMsg");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+    document.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pre = btn.nextElementSibling;
+        if (pre) {
+          navigator.clipboard.writeText(pre.textContent.trim()).then(() => {
+            showToast("Copied command to clipboard!");
+            btn.textContent = "Copied!";
+            setTimeout(() => btn.textContent = "Copy", 1800);
+          }).catch(() => {
+            showToast("Copy failed");
+          });
+        }
+      });
+    });
+
+    // 3. Web Crypto API File Verifier
+    const dropzone = document.getElementById("verifierDropzone");
+    const fileInput = document.getElementById("verifierFileInput");
+    const verStatus = document.getElementById("verifierStatus");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files.length) handleFile(e.target.files[0]);
+    });
+
+    async function handleFile(file) {
+      verStatus.className = "verifier-status";
+      verStatus.style.display = "block";
+      verStatus.textContent = `Computing SHA-256 for "${file.name}" locally via Web Crypto API...`;
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashHex = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+        
+        const official = OFFICIAL_CHECKSUMS[file.name];
+        if (official) {
+          if (official.toLowerCase() === hashHex.toLowerCase()) {
+            verStatus.className = "verifier-status pass";
+            verStatus.innerHTML = `✅ <strong>VERIFIED MATCH</strong> &bull; File: <code>${file.name}</code><br>Hash: <code>${hashHex}</code><br>Cryptographic release match confirmed locally with 0 uploads.`;
+          } else {
+            verStatus.className = "verifier-status fail";
+            verStatus.innerHTML = `❌ <strong>CHECKSUM MISMATCH</strong> &bull; File: <code>${file.name}</code><br>Calculated: <code>${hashHex}</code><br>Expected: <code>${official}</code>`;
+          }
+        } else {
+          verStatus.className = "verifier-status pass";
+          verStatus.innerHTML = `ℹ️ <strong>LOCAL SHA-256 COMPUTED</strong> &bull; File: <code>${file.name}</code><br>Hash: <code>${hashHex}</code><br>Compare against root <a href="SHA256SUMS" style="color:var(--accent);">SHA256SUMS</a>.`;
+        }
+      } catch (err) {
+        verStatus.className = "verifier-status fail";
+        verStatus.textContent = `Error reading file: ${err.message}`;
+      }
+    }
+
+    // 4. Command Palette
+    const cmdModal = document.getElementById("cmdModal");
+    const cmdInput = document.getElementById("cmdInput");
+    const cmdResults = document.getElementById("cmdResults");
+    const cmdPalBtn = document.getElementById("cmdPalBtn");
+
+    const PALETTE_ITEMS = [
+      { title: "Home Page", cat: "Navigation", href: "index.html" },
+      { title: "Architecture Docs", cat: "Docs", href: "docs.html" },
+      { title: "Fedora Installer", cat: "Download", href: "#card-fedora" },
+      { title: "Windows 11 Installer", cat: "Download", href: "#card-windows" },
+      { title: "Universal Linux / macOS", cat: "Download", href: "#card-linux" },
+      { title: "SHA256SUMS Manifest", cat: "Security", href: "SHA256SUMS" },
+      { title: "Credits & Authorship", cat: "Project", href: "credits.html" }
+    ];
+
+    function openPalette() {
+      cmdModal.classList.add("open");
+      cmdInput.value = "";
+      renderResults("");
+      setTimeout(() => cmdInput.focus(), 50);
+    }
+    function closePalette() { cmdModal.classList.remove("open"); }
+    cmdPalBtn.addEventListener("click", openPalette);
+    cmdModal.addEventListener("click", (e) => { if (e.target === cmdModal) closePalette(); });
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (cmdModal.classList.contains("open")) closePalette(); else openPalette();
+      } else if (e.key === "Escape" && cmdModal.classList.contains("open")) {
+        closePalette();
+      }
+    });
+
+    function renderResults(q) {
+      cmdResults.innerHTML = "";
+      const query = q.toLowerCase().trim();
+      const filtered = PALETTE_ITEMS.filter(it => !query || it.title.toLowerCase().includes(query));
+      filtered.forEach((item, idx) => {
+        const li = document.createElement("li");
+        li.className = "cmd-item" + (idx === 0 ? " selected" : "");
+        li.innerHTML = `<span>${item.title}</span><span class="cmd-cat">${item.cat}</span>`;
+        li.addEventListener("click", () => {
+          closePalette();
+          if (item.href) window.location.href = item.href;
+        });
+        cmdResults.appendChild(li);
+      });
+    }
+    cmdInput.addEventListener("input", (e) => renderResults(e.target.value));
+  </script>
 </body>
 </html>

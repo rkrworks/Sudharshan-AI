@@ -360,10 +360,9 @@ def start_fedora_kill_socket_listener(engine: BajrangEngine) -> threading.Event:
     Listens on a local UNIX domain socket (`/tmp/bajrang_kill_<uid>.sock`) so global GNOME
     shortcuts (`fedora.py --kill-running`) or the GNOME Top-Bar extension can trigger
     `engine.trigger_emergency_kill()` even when another application window is focused.
+    Falls back to a secure loopback TCP socket if AF_UNIX is unavailable on the host.
     """
     stop_ev = threading.Event()
-    if not hasattr(socket, "AF_UNIX"):
-        return stop_ev
     sock_path = get_fedora_kill_socket_path()
     try:
         sock_path.unlink(missing_ok=True)
@@ -371,10 +370,21 @@ def start_fedora_kill_socket_listener(engine: BajrangEngine) -> threading.Event:
         pass
 
     def server_loop() -> None:
+        srv = None
         try:
-            srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            srv.bind(str(sock_path))
-            os.chmod(sock_path, 0o600)
+            if hasattr(socket, "AF_UNIX"):
+                srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                srv.bind(str(sock_path))
+                try:
+                    os.chmod(sock_path, 0o600)
+                except Exception:
+                    pass
+            else:
+                srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                srv.bind(("127.0.0.1", 0))
+                port = srv.getsockname()[1]
+                sock_path.write_text(f"127.0.0.1:{port}", encoding="utf-8")
+
             srv.listen(4)
             srv.settimeout(0.5)
             while not stop_ev.is_set():
@@ -389,10 +399,14 @@ def start_fedora_kill_socket_listener(engine: BajrangEngine) -> threading.Event:
                     continue
                 except Exception:
                     break
-            srv.close()
         except Exception:
             pass
         finally:
+            if srv:
+                try:
+                    srv.close()
+                except Exception:
+                    pass
             try:
                 sock_path.unlink(missing_ok=True)
             except Exception:
@@ -404,12 +418,21 @@ def start_fedora_kill_socket_listener(engine: BajrangEngine) -> threading.Event:
 
 def send_kill_signal_to_running_instance() -> Tuple[bool, str]:
     sock_path = get_fedora_kill_socket_path()
-    if not sock_path.exists() or not hasattr(socket, "AF_UNIX"):
+    if not sock_path.exists():
         return False, f"No running Bajrang AI kill socket found at {sock_path}."
     try:
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as cli:
+        if hasattr(socket, "AF_UNIX"):
+            cli = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             cli.settimeout(2.0)
             cli.connect(str(sock_path))
+        else:
+            cli = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            cli.settimeout(2.0)
+            content = sock_path.read_text(encoding="utf-8").strip()
+            host, port_str = content.split(":")
+            cli.connect((host, int(port_str)))
+
+        with cli:
             cli.sendall(b"KILL")
             resp = cli.recv(256).decode("utf-8", errors="replace")
             return True, resp or "Sent KILL signal."

@@ -25,7 +25,8 @@ class LocalVectorIndex:
         self._init_db()
 
     def _init_db(self) -> None:
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             conn.execute(
                 """CREATE TABLE IF NOT EXISTS chunks (
                     chunk_id TEXT PRIMARY KEY,
@@ -38,6 +39,8 @@ class LocalVectorIndex:
                 )"""
             )
             conn.commit()
+        finally:
+            conn.close()
 
     def embed_text(self, text: str) -> List[float]:
         vec = [0.0] * self.dim
@@ -62,7 +65,8 @@ class LocalVectorIndex:
     def upsert_chunk(self, chunk_id: str, source_path: str, content: str, line_start: int = 1) -> None:
         sha = hashlib.sha256(content.encode("utf-8")).hexdigest()
         vec = self.embed_text(content)
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             conn.execute(
                 """INSERT INTO chunks (chunk_id, source_path, line_start, content, sha256, vector_json, updated_at)
                    VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -72,10 +76,15 @@ class LocalVectorIndex:
                 (chunk_id, source_path, line_start, content, sha, json.dumps(vec), time.time()),
             )
             conn.commit()
+        finally:
+            conn.close()
 
     def all_chunks(self) -> List[Dict[str, Any]]:
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             rows = conn.execute("SELECT chunk_id, source_path, line_start, content, sha256, vector_json FROM chunks").fetchall()
+        finally:
+            conn.close()
         return [
             {
                 "chunk_id": r[0],
@@ -193,7 +202,8 @@ class EpisodicMemoryStore:
     def __init__(self, db_path: Path) -> None:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             conn.execute(
                 """CREATE TABLE IF NOT EXISTS episodic_memories (
                     memory_id TEXT PRIMARY KEY,
@@ -205,36 +215,50 @@ class EpisodicMemoryStore:
                 )"""
             )
             conn.commit()
+        finally:
+            conn.close()
 
     def add(self, memory_id: str, category: str, content: str, tags: str = "") -> Dict[str, Any]:
         now = time.time()
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             conn.execute(
                 "INSERT OR REPLACE INTO episodic_memories VALUES (?, ?, ?, ?, ?, ?)",
                 (memory_id, category, content, tags, now, now),
             )
             conn.commit()
+        finally:
+            conn.close()
         return {"memory_id": memory_id, "category": category, "content": content, "tags": tags}
 
     def edit(self, memory_id: str, new_content: str) -> bool:
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             cur = conn.execute(
                 "UPDATE episodic_memories SET content=?, updated_at=? WHERE memory_id=?",
                 (new_content, time.time(), memory_id),
             )
             conn.commit()
             return cur.rowcount > 0
+        finally:
+            conn.close()
 
     def delete(self, memory_id: str) -> bool:
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             cur = conn.execute("DELETE FROM episodic_memories WHERE memory_id=?", (memory_id,))
             conn.commit()
             return cur.rowcount > 0
+        finally:
+            conn.close()
 
     def list_cards(self) -> List[Dict[str, Any]]:
-        with sqlite3.connect(self.db_path) as conn:
+        conn = sqlite3.connect(self.db_path)
+        try:
             rows = conn.execute("SELECT memory_id, category, content, tags, updated_at FROM episodic_memories ORDER BY updated_at DESC").fetchall()
-        return [{"memory_id": r[0], "category": r[1], "content": r[2], "tags": r[3], "updated_at": r[4]} for r in rows]
+            return [{"memory_id": r[0], "category": r[1], "content": r[2], "tags": r[3], "updated_at": r[4]} for r in rows]
+        finally:
+            conn.close()
 
 
 class ProjectWorkspaceManager:
