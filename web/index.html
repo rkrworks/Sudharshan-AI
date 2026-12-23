@@ -341,7 +341,6 @@ make smoke-test</pre>
   </footer>
 
   <script>
-    // 100 Features Matrix
     const ALL_FEATURES = [
       { wave: 1, title: "Adaptive RAM-aware 4B -> 2B model switcher", tags: "model ram switch qwen" },
       { wave: 1, title: "Streaming token renderer with live tok/s & TTFT", tags: "stream token ttft speed" },
@@ -445,15 +444,13 @@ make smoke-test</pre>
       { wave: 10, title: "Precision Obsidian web portal & interactive docs", tags: "portal docs web precision obsidian" }
     ];
 
-    // Official checksums manifest embedded for offline client-side verification
     const OFFICIAL_CHECKSUMS = {
-      "setup_fedora.sh": "d74cfc1341d3c9ba8b849e75525547472cb33560731df4a224a91a92e10e6a88",
-      "setup_windows.bat": "9809930fca6a19f30ca887a052ff60a0f69a1b1a7746c2ef50e1811e5124d3cb",
-      "setup_linux.sh": "ff54c1537213bb1ee67b5e8282362f689e414c514d84f4e1f7d2fbf0138ae341",
-      "sudharshan_cli.py": "5a41be7425176bb873c33215682855f41857c6691490217ec23f815858cf080a"
+      "setup_fedora.sh": "2037c6e8a29cd91342d7ff67a3b9e91799b1796012e35be829d03f0331f137ce",
+      "setup_windows.bat": "b5ae5d59e8aa789174e69732d3595a4cf27d374215d910476d3be9441455a0e8",
+      "setup_linux.sh": "2346935a9b2336f5cb09ee2f3b97987d9ab3e7a103bf99ed5bed7f7a5e1ff75f",
+      "sudharshan_cli.py": "6cfcc95673794517c1c2b6391d6a0c73d263b1138d50f2ab6a719484a626cfd1"
     };
 
-    // 1. Visitor OS Auto-Detection
     function detectVisitorOS() {
       const ua = navigator.userAgent || "";
       const badge = document.getElementById("osDetectBadge");
@@ -463,16 +460,16 @@ make smoke-test</pre>
 
       if (/Fedora|Red Hat|RHEL/i.test(ua)) {
         osName = "Fedora Workstation (Wayland)";
-        downloadLink = "downloads.html#fedora";
+        downloadLink = "downloads.html#card-fedora";
       } else if (/Windows|Win32|Win64/i.test(ua)) {
         osName = "Windows 11 (x64)";
-        downloadLink = "downloads.html#windows";
+        downloadLink = "downloads.html#card-windows";
       } else if (/Macintosh|Mac OS/i.test(ua)) {
         osName = "macOS (Apple Silicon / Intel)";
-        downloadLink = "downloads.html#linux";
+        downloadLink = "downloads.html#card-linux";
       } else if (/Linux/i.test(ua)) {
         osName = "Linux (Debian / Arch / SUSE)";
-        downloadLink = "downloads.html#linux";
+        downloadLink = "downloads.html#card-linux";
       }
 
       badge.textContent = `Detected OS: ${osName} — Primary Installer Ready`;
@@ -480,7 +477,6 @@ make smoke-test</pre>
     }
     detectVisitorOS();
 
-    // 2. Copy to Clipboard with Live Toast
     function showToast(msg) {
       const toast = document.getElementById("toastMsg");
       toast.textContent = msg;
@@ -502,7 +498,6 @@ make smoke-test</pre>
       });
     });
 
-    // 3. Command Palette Modal (Ctrl+K / Cmd+K)
     const cmdModal = document.getElementById("cmdModal");
     const cmdInput = document.getElementById("cmdInput");
     const cmdResults = document.getElementById("cmdResults");
@@ -567,7 +562,6 @@ make smoke-test</pre>
     }
     cmdInput.addEventListener("input", (e) => renderPaletteResults(e.target.value));
 
-    // 4. Feature Explorer Search & Filtering
     const searchInput = document.getElementById("featureSearch");
     const container = document.getElementById("featuresContainer");
     let currentWaveFilter = "all";
@@ -605,7 +599,6 @@ make smoke-test</pre>
     searchInput.addEventListener("input", filterFeatures);
     filterFeatures();
 
-    // 5. RAM & Hardware Model Recommender
     const ramSlider = document.getElementById("ramSlider");
     const ramVal = document.getElementById("ramVal");
     const recStatus = document.getElementById("recStatus");
@@ -638,7 +631,6 @@ make smoke-test</pre>
       }
     });
 
-    // 6. Web Crypto API SHA-256 Drag-and-Drop Verifier
     const dropzone = document.getElementById("verifierDropzone");
     const fileInput = document.getElementById("verifierFileInput");
     const verStatus = document.getElementById("verifierStatus");
@@ -685,7 +677,6 @@ make smoke-test</pre>
       }
     }
 
-    // 7. Interactive SVG Architecture Inspector
     const ARCH_DETAILS = {
       hud: {
         badge: "UI SUBSYSTEM",
@@ -734,7 +725,6 @@ make smoke-test</pre>
       });
     });
 
-    // 8. Interactive Terminal Playground
     const termOutput = document.getElementById("terminalOutput");
     const TERMINAL_OUTPUTS = {
       ask: `<div><span class="accent">$</span> sudharshan ask "extract invoice table via ocr"</div>
@@ -767,7 +757,6 @@ make smoke-test</pre>
       btn.addEventListener("click", () => setTerminalCmd(btn.getAttribute("data-cmd")));
     });
 
-    // 10. Deep-linkable FAQ hash opening
     function checkFaqHash() {
       if (window.location.hash && window.location.hash.startsWith("#faq-")) {
         const target = document.querySelector(window.location.hash);
@@ -780,7 +769,6 @@ make smoke-test</pre>
     window.addEventListener("hashchange", checkFaqHash);
     checkFaqHash();
 
-    // 11. Density Toggle
     const densityBtn = document.getElementById("densityBtn");
     densityBtn.addEventListener("click", () => {
       const isCompact = document.body.getAttribute("data-density") === "compact";
@@ -793,7 +781,6 @@ make smoke-test</pre>
       }
     });
 
-    // Canvas Tensor Orb (zero WebGL bloat, respects reduced-motion)
     const canvas = document.getElementById("tensorOrb");
     const ctx = canvas.getContext("2d");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

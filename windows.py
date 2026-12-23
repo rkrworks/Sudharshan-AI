@@ -433,14 +433,14 @@ class WindowsTkinterHUD:
         # Subsystems
         self.persona_mgr = PersonaManager()
         self.prompt_templates = PromptTemplateLibrary()
-        self.network_egress = NetworkEgressController()
-        self.network_egress.set_airplane_mode(True)
+        self.network_egress = NetworkEgressController(airplane_mode=True)
         self.cmd_palette = CommandPaletteEngine()
         self._setup_command_palette_entries()
-        self.rollback_mgr = PreActionRollbackManager(Path.home() / ".sudharshan_rollbacks")
-        self.rag_index = LocalVectorIndex(Path.home() / ".bajrang_ai" / "rag_index.db")
+        self.rollback_mgr = PreActionRollbackManager(self.engine.config.data_dir / "rollbacks")
+        self.rag_index = LocalVectorIndex(self.engine.config.data_dir / "rag_index.db")
         self.rag_indexer = IncrementalFileIndexer(self.rag_index)
         self.rag_search = HybridSearchEngine(self.rag_index)
+        self.memory_store = EpisodicMemoryStore(self.engine.config.data_dir / "episodic_memory.db")
 
         self.root = tk.Tk()
         self.root.title("Sudharshan AI v1.0 — Windows 11 Desktop Assistant")
@@ -757,7 +757,8 @@ class WindowsTkinterHUD:
     def _highlight_file_citations(self) -> None:
         import re
         content = self.chat_text.get("1.0", self.tk.END)
-        for m in re.finditer(r"(file://[^\s\)]+|[A-Za-z]:\\[^\s\)]+|/[^\s\)]+)", content):
+        pattern = r"(file://[^\s\)\],;]+|[A-Za-z]:\\[^\s\)\],;]+|(?<=[\s\(])/(?:home|usr|var|etc|tmp|opt|root|mnt|media|run)/[^\s\)\],;]+)"
+        for m in re.finditer(pattern, content):
             start_idx = f"1.0 + {m.start()} chars"
             end_idx = f"1.0 + {m.end()} chars"
             tag_name = f"cite_{m.start()}"
@@ -883,7 +884,8 @@ class WindowsTkinterHUD:
         def apply_sel() -> None:
             chosen = var.get()
             self.engine.client.active_model = chosen
-            self.engine.config.set("active_model", chosen)
+            self.engine.config.settings["active_model"] = chosen
+            self.engine.config.save_settings()
             self._update_model_pill()
             top.destroy()
 
@@ -892,17 +894,18 @@ class WindowsTkinterHUD:
 
     def on_toggle_airplane(self) -> None:
         self.is_airplane_mode = not self.is_airplane_mode
-        self.network_egress.set_airplane_mode(self.is_airplane_mode)
+        self.network_egress.airplane_mode = self.is_airplane_mode
+        egress_b = self.network_egress.external_bytes_sent
         pal = THEMES.get(self.current_theme, THEMES["dark"])
         if self.is_airplane_mode:
             self.airplane_btn.configure(
-                text="✈️ Offline (0 B)",
+                text=f"✈️ Offline ({egress_b} B)",
                 bg=pal["subpanel"], fg="#34d399"
             )
-            self.ui_queue.put(("state", (AgentState.IDLE, "Airplane Mode Active (0 B Egress)")))
+            self.ui_queue.put(("state", (AgentState.IDLE, f"Airplane Mode Active ({egress_b} B Egress)")))
         else:
             self.airplane_btn.configure(
-                text="☁️ Cloud Burst (0 B)",
+                text=f"☁️ Cloud Burst ({egress_b} B)",
                 bg="#1e3a8a", fg="#93c5fd"
             )
             self.ui_queue.put(("state", (AgentState.IDLE, "Cloud Burst Enabled (Fail-Closed)")))
@@ -928,7 +931,7 @@ class WindowsTkinterHUD:
         for p, d in personas:
             def choose(chosen=p) -> None:
                 self.current_persona = chosen
-                self.persona_mgr.set_session_persona(self.engine.current_session_id, chosen)
+                self.persona_mgr.set_persona(self.engine.current_session_id, chosen)
                 self.persona_btn.configure(text=f"🎭 {chosen}")
                 top.destroy()
             frame = self.tk.Frame(top, bg=pal["panel"], padx=6, pady=4)
@@ -960,9 +963,10 @@ class WindowsTkinterHUD:
 
         for cmd, desc in templates:
             def pick(c=cmd) -> None:
-                tmpl = self.prompt_templates.get(c.lstrip("/"))
+                entry = self.prompt_templates.templates.get(c)
+                tmpl = str(entry["template"]) if isinstance(entry, dict) and "template" in entry else f"{c} "
                 self.prompt_entry.delete(0, self.tk.END)
-                self.prompt_entry.insert(0, tmpl if tmpl else f"{c} ")
+                self.prompt_entry.insert(0, tmpl)
                 top.destroy()
             frame = self.tk.Frame(top, bg=pal["panel"], padx=6, pady=4)
             frame.pack(fill=self.tk.X, padx=12, pady=3)
@@ -974,7 +978,7 @@ class WindowsTkinterHUD:
     def on_select_mic(self) -> None:
         top = self.tk.Toplevel(self.root)
         top.title("Microphone Selector")
-        top.geometry("380x260")
+        top.geometry("400x280")
         top.transient(self.root)
         pal = THEMES.get(self.current_theme, THEMES["dark"])
         top.configure(bg=pal["bg"])
@@ -982,15 +986,34 @@ class WindowsTkinterHUD:
         lbl = self.tk.Label(top, text="Select Audio Input Device", font=("Segoe UI", 11, "bold"), bg=pal["bg"], fg=pal["fg"])
         lbl.pack(pady=10)
 
-        devices = HardwareProfiler.list_audio_input_devices() or ["Default System Microphone"]
+        devices = HardwareProfiler.list_audio_input_devices() or [
+            {"id": "default", "name": "System Default Microphone", "backend": "default"}
+        ]
         for dev in devices:
-            def set_dev(d=dev) -> None:
-                self.selected_mic = d
-                self.mic_btn.configure(text=f"🎙️ {d[:10]}...")
+            dev_id = dev.get("id", "default") if isinstance(dev, dict) else str(dev)
+            dev_name = dev.get("name", dev_id) if isinstance(dev, dict) else str(dev)
+            backend = dev.get("backend", "audio") if isinstance(dev, dict) else "audio"
+
+            def set_dev(d_id=dev_id, d_name=dev_name) -> None:
+                self.selected_mic = d_id
+                short_name = d_name[:12] + ("..." if len(d_name) > 12 else "")
+                self.mic_btn.configure(text=f"🎙️ {short_name}")
                 self._draw_audio_level(0.8)
                 self.root.after(350, lambda: self._draw_audio_level(0.0))
                 top.destroy()
-            b = self.tk.Button(top, text=f"🎙️ {dev}", command=set_dev, bg=pal["panel"], fg=pal["fg"], relief=self.tk.FLAT, font=("Segoe UI", 9), anchor="w", padx=12, pady=4)
+
+            b = self.tk.Button(
+                top,
+                text=f"🎙️ {dev_name} ({backend})",
+                command=set_dev,
+                bg=pal["panel"],
+                fg=pal["fg"],
+                relief=self.tk.FLAT,
+                font=("Segoe UI", 9),
+                anchor="w",
+                padx=12,
+                pady=4,
+            )
             b.pack(fill=self.tk.X, padx=20, pady=3)
 
     def on_open_command_palette(self) -> None:
@@ -1026,7 +1049,7 @@ class WindowsTkinterHUD:
             lb.delete(0, self.tk.END)
             items = self.cmd_palette.search(q)
             for item in items:
-                lb.insert(self.tk.END, f"[{item.category}] {item.title}")
+                lb.insert(self.tk.END, f"[{item['category']}] {item['title']}")
 
         def execute_sel(_e: Any = None) -> None:
             sel = lb.curselection()
@@ -1036,7 +1059,7 @@ class WindowsTkinterHUD:
             q = ent.get().strip()
             items = self.cmd_palette.search(q)
             if 0 <= idx < len(items):
-                cmd_id = items[idx].command_id
+                cmd_id = items[idx]["id"]
                 top.destroy()
                 handler = actions_map.get(cmd_id)
                 if handler:
@@ -1064,16 +1087,21 @@ class WindowsTkinterHUD:
 
         txt.insert(self.tk.END, f"Status: {'HEALTHY' if report.get('healthy') else 'NEEDS ATTENTION'}\n")
         txt.insert(self.tk.END, "=" * 52 + "\n")
-        for item in report.get("checks", []):
-            txt.insert(self.tk.END, f"[{item.get('status', 'INFO')}] {item.get('name')}: {item.get('detail', '')}\n")
+        txt.insert(self.tk.END, f"[{'PASS' if report.get('sqlite_ok') else 'FAIL'}] SQLite Integrity: {report.get('sqlite_detail', 'unknown')}\n")
+        txt.insert(self.tk.END, f"[{'PASS' if report.get('ollama_online') else 'WARN'}] Local Ollama Service: {'Online' if report.get('ollama_online') else 'Offline'}\n")
+        txt.insert(self.tk.END, f"[{'PASS' if report.get('audio_devices_count', 0) > 0 else 'WARN'}] Audio Input Devices: {report.get('audio_devices_count', 0)} detected\n")
+        repaired_items = report.get("repaired") or []
+        if repaired_items:
+            txt.insert(self.tk.END, "\nAuto-Repaired Actions:\n")
+            for rep in repaired_items:
+                txt.insert(self.tk.END, f"  - {rep}\n")
         txt.configure(state=self.tk.DISABLED)
 
         def repair() -> None:
-            SelfHealingDoctor.auto_repair(self.engine.config.data_dir)
             top.destroy()
             self.on_open_doctor()
 
-        btn = self.tk.Button(top, text="🔧 Run Auto-Repair All", command=repair, bg=pal["accent"], fg="#ffffff", relief=self.tk.FLAT, font=("Segoe UI", 9, "bold"), pady=4)
+        btn = self.tk.Button(top, text="🔧 Re-Run Diagnostics & Auto-Repair", command=repair, bg=pal["accent"], fg="#ffffff", relief=self.tk.FLAT, font=("Segoe UI", 9, "bold"), pady=4)
         btn.pack(pady=10)
 
     def on_open_rag_panel(self) -> None:
@@ -1096,9 +1124,15 @@ class WindowsTkinterHUD:
             if not path_str:
                 return
             status_lbl.configure(text=f"Indexing {path_str}...")
+
             def worker() -> None:
-                count = self.rag_indexer.index_directory(Path(path_str))
-                status_lbl.configure(text=f"Indexed {count} document chunks.")
+                try:
+                    stats = self.rag_indexer.index_folder(Path(path_str))
+                    msg = f"Indexed {stats.get('indexed_files', 0)} file(s), skipped {stats.get('skipped_unchanged', 0)} unchanged."
+                except Exception as exc:
+                    msg = f"Indexing error: {exc}"
+                self.root.after(0, lambda m=msg: status_lbl.configure(text=m) if status_lbl.winfo_exists() else None)
+
             threading.Thread(target=worker, daemon=True).start()
 
         idx_btn = self.tk.Button(top, text="📁 Select Folder to Index", command=pick_dir, bg=pal["accent"], fg="#ffffff", font=("Segoe UI", 9, "bold"), relief=self.tk.FLAT, pady=4)
@@ -1121,13 +1155,14 @@ class WindowsTkinterHUD:
             if not hits:
                 res_box.insert(self.tk.END, "No matching local documents found.\n")
             for h in hits:
-                res_box.insert(self.tk.END, f"📄 {h.get('file_path')} (Score: {h.get('score', 0):.2f})\n")
-                res_box.insert(self.tk.END, f"   {h.get('text', '')[:200]}...\n\n")
+                res_box.insert(self.tk.END, f"📄 {h.get('source_path')}:{h.get('line_start', 1)} (Score: {h.get('score', 0):.2f})\n")
+                res_box.insert(self.tk.END, f"   {h.get('content', '')[:200]}...\n\n")
             res_box.configure(state=self.tk.DISABLED)
 
         search_entry.bind("<Return>", run_search)
 
     def on_open_rollback_drawer(self) -> None:
+        import json
         top = self.tk.Toplevel(self.root)
         top.title("Rollback & Undo History")
         top.geometry("500x380")
@@ -1138,22 +1173,37 @@ class WindowsTkinterHUD:
         lbl = self.tk.Label(top, text="Pre-Action Snapshots & Rollback", font=("Segoe UI", 12, "bold"), bg=pal["bg"], fg=pal["fg"])
         lbl.pack(pady=10)
 
-        snapshots = self.rollback_mgr.list_snapshots()
+        snapshots: List[Dict[str, Any]] = []
+        snap_root = self.rollback_mgr.snapshot_root
+        if snap_root.is_dir():
+            for child in sorted(snap_root.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+                manifest_file = child / "manifest.json"
+                if child.is_dir() and manifest_file.is_file():
+                    try:
+                        entries = json.loads(manifest_file.read_text(encoding="utf-8"))
+                        file_count = len(entries) if isinstance(entries, list) else 0
+                    except Exception:
+                        file_count = 0
+                    created = datetime.datetime.fromtimestamp(child.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+                    snapshots.append({"action_id": child.name, "created_at": created, "count": file_count})
+
         lb = self.tk.Listbox(top, font=("Segoe UI", 9), bg=pal["panel"], fg=pal["fg"], relief=self.tk.FLAT)
         lb.pack(fill=self.tk.BOTH, expand=True, padx=12, pady=6)
 
+        if not snapshots:
+            lb.insert(self.tk.END, "No pre-action rollback snapshots recorded yet.")
         for snap in snapshots:
-            lb.insert(self.tk.END, f"Snapshot {snap.get('snapshot_id', '')[:8]} — {snap.get('created_at', '')}")
+            lb.insert(self.tk.END, f"Snapshot {snap['action_id'][:16]} — {snap['count']} file(s) • {snap['created_at']}")
 
         def do_rollback() -> None:
             sel = lb.curselection()
-            if not sel:
+            if not sel or not snapshots:
                 return
             snap = snapshots[int(sel[0])]
-            sid = snap.get("snapshot_id", "")
-            ok = self.rollback_mgr.rollback(sid)
+            action_id = snap["action_id"]
+            restored = self.rollback_mgr.rollback(action_id)
             top.destroy()
-            self.ui_queue.put(("state", (AgentState.IDLE, f"Rollback {'Successful' if ok else 'Failed'} ({sid[:8]})")))
+            self.ui_queue.put(("state", (AgentState.IDLE, f"Restored {restored} file(s) from {action_id[:12]}")))
 
         btn = self.tk.Button(top, text="⏪ 1-Click Restore Selected Snapshot", command=do_rollback, bg="#dc2626", fg="#ffffff", font=("Segoe UI", 9, "bold"), relief=self.tk.FLAT, pady=4)
         btn.pack(pady=10)
@@ -1177,10 +1227,13 @@ class WindowsTkinterHUD:
             save_path = filedialog.asksaveasfilename(parent=top, title="Save Encrypted Vault Backup", defaultextension=".vault", filetypes=[("Vault Backup", "*.vault")])
             if not save_path:
                 return
-            vault = EncryptedMemoryVault(Path(save_path))
-            vault.export_vault(pwd, self.engine.config.data_dir / "conversations.db")
-            top.destroy()
-            self.ui_queue.put(("state", (AgentState.IDLE, f"Exported Vault to {Path(save_path).name}")))
+            try:
+                blob_b64 = EncryptedMemoryVault.export_encrypted(self.memory_store, pwd)
+                Path(save_path).write_text(blob_b64, encoding="utf-8")
+                top.destroy()
+                self.ui_queue.put(("state", (AgentState.IDLE, f"Exported Vault to {Path(save_path).name}")))
+            except Exception as exc:
+                self.ui_queue.put(("state", (AgentState.BLOCKED, f"Vault export failed: {exc}")))
 
         def do_import() -> None:
             pwd = simpledialog.askstring("Passphrase", "Enter decryption password:", show="*", parent=top)
@@ -1189,11 +1242,14 @@ class WindowsTkinterHUD:
             load_path = filedialog.askopenfilename(parent=top, title="Open Encrypted Vault Backup", filetypes=[("Vault Backup", "*.vault")])
             if not load_path:
                 return
-            vault = EncryptedMemoryVault(Path(load_path))
-            ok = vault.import_vault(pwd, self.engine.config.data_dir / "conversations.db")
-            top.destroy()
-            self.refresh_sessions()
-            self.ui_queue.put(("state", (AgentState.IDLE, f"Import {'Successful' if ok else 'Failed (Invalid Password)'}")))
+            try:
+                blob_b64 = Path(load_path).read_text(encoding="utf-8").strip()
+                count = EncryptedMemoryVault.restore_encrypted(self.memory_store, blob_b64, pwd)
+                top.destroy()
+                self.refresh_sessions()
+                self.ui_queue.put(("state", (AgentState.IDLE, f"Restored {count} encrypted memory card(s)")))
+            except Exception as exc:
+                self.ui_queue.put(("state", (AgentState.BLOCKED, f"Import failed: {exc}")))
 
         b1 = self.tk.Button(top, text="📤 Export Encrypted Backup", command=do_export, bg=pal["accent"], fg="#ffffff", font=("Segoe UI", 9, "bold"), relief=self.tk.FLAT, pady=6)
         b1.pack(fill=self.tk.X, padx=30, pady=8)
@@ -1219,7 +1275,7 @@ class WindowsTkinterHUD:
         diff_box.insert(self.tk.END, "--- Target Action Inspection ---\n")
         diff_box.insert(self.tk.END, "Status: Action requires elevated user confirmation (ELEVATED_CONFIRM)\n")
         diff_box.insert(self.tk.END, "Target: Approved execution will run with fail-closed safety guards.\n\n")
-        diff_text = CommandPreviewDiffBuilder.build_unified_diff("Original State", "Proposed Changes", "system_action.diff")
+        diff_text = CommandPreviewDiffBuilder.build_file_diff("system_action.diff", "Original State\n", "Proposed Changes\n")
         diff_box.insert(self.tk.END, diff_text)
         diff_box.configure(state=self.tk.DISABLED)
 

@@ -116,13 +116,12 @@
 
   <script>
     const OFFICIAL_CHECKSUMS = {
-      "setup_fedora.sh": "d74cfc1341d3c9ba8b849e75525547472cb33560731df4a224a91a92e10e6a88",
-      "setup_windows.bat": "9809930fca6a19f30ca887a052ff60a0f69a1b1a7746c2ef50e1811e5124d3cb",
-      "setup_linux.sh": "ff54c1537213bb1ee67b5e8282362f689e414c514d84f4e1f7d2fbf0138ae341",
-      "sudharshan_cli.py": "5a41be7425176bb873c33215682855f41857c6691490217ec23f815858cf080a"
+      "setup_fedora.sh": "2037c6e8a29cd91342d7ff67a3b9e91799b1796012e35be829d03f0331f137ce",
+      "setup_windows.bat": "b5ae5d59e8aa789174e69732d3595a4cf27d374215d910476d3be9441455a0e8",
+      "setup_linux.sh": "2346935a9b2336f5cb09ee2f3b97987d9ab3e7a103bf99ed5bed7f7a5e1ff75f",
+      "sudharshan_cli.py": "6cfcc95673794517c1c2b6391d6a0c73d263b1138d50f2ab6a719484a626cfd1"
     };
 
-    // 1. OS Auto-detection & Highlight
     function detectOS() {
       const ua = navigator.userAgent || "";
       const badge = document.getElementById("osDetectBadge");
@@ -149,7 +148,6 @@
     }
     detectOS();
 
-    // 2. Clipboard Copy Buttons
     function showToast(msg) {
       const toast = document.getElementById("toastMsg");
       toast.textContent = msg;
@@ -171,7 +169,6 @@
       });
     });
 
-    // 3. Web Crypto API File Verifier
     const dropzone = document.getElementById("verifierDropzone");
     const fileInput = document.getElementById("verifierFileInput");
     const verStatus = document.getElementById("verifierStatus");
@@ -218,7 +215,6 @@
       }
     }
 
-    // 4. Command Palette
     const cmdModal = document.getElementById("cmdModal");
     const cmdInput = document.getElementById("cmdInput");
     const cmdResults = document.getElementById("cmdResults");

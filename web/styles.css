@@ -50,6 +50,7 @@ a { color: inherit; }
 .site-header {
   position: sticky; top: 0; z-index: 100;
   background: rgba(11, 11, 13, 0.92);
+  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--hairline);
 }
@@ -334,7 +335,9 @@ pre.code-block {
 /* Command Palette Overlay */
 .cmd-modal {
   position: fixed; inset: 0; z-index: 200;
-  background: rgba(11, 11, 13, 0.82); backdrop-filter: blur(8px);
+  background: rgba(11, 11, 13, 0.82);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: flex; align-items: flex-start; justify-content: center;
   padding-top: 15vh; opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
 }
