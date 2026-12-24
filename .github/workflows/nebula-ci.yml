@@ -1,0 +1,131 @@
+name: Nebula CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-verify:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.13"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install minimal dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy
+
+      - name: Verify zero leaked private keys or certificates
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib, re, subprocess, sys
+
+          raw = subprocess.check_output(["git", "ls-files", "-z"])
+          tracked = [p.decode("utf-8") for p in raw.split(b"\0") if p]
+          forbidden_ext = {".key", ".pem", ".pfx"}
+          # Match real PEM private key headers without matching regex definitions or this file
+          header = "-----" + "BEGIN"
+          footer = "PRIVATE " + "KEY" + "-----"
+          pk_re = re.compile(rf"{header} (?:[A-Z0-9]+ )*{footer}".encode("ascii"))
+
+          errors = []
+          for rel in tracked:
+              path = pathlib.Path(rel)
+              if path.suffix.lower() in forbidden_ext:
+                  errors.append(f"Forbidden key/cert file tracked: {rel}")
+                  continue
+              if not path.is_file():
+                  continue
+              data = path.read_bytes()
+              if pk_re.search(data):
+                  errors.append(f"Private key marker found in tracked file: {rel}")
+
+          if errors:
+              print("SECRET LEAK CHECK FAILED:")
+              for err in errors:
+                  print("  -", err)
+              sys.exit(1)
+          print(f"Secret leak check passed ({len(tracked)} tracked files scanned).")
+          PY
+
+      - name: Verify SHA256SUMS integrity (cross-platform)
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, pathlib, sys
+
+          def check_manifest(manifest_path: str) -> int:
+              mp = pathlib.Path(manifest_path)
+              ok = 0
+              errors = []
+              for raw in mp.read_text(encoding="utf-8").splitlines():
+                  line = raw.strip()
+                  if not line:
+                      continue
+                  parts = line.split(None, 1)
+                  if len(parts) != 2:
+                      errors.append(f"{manifest_path}: malformed line: {line}")
+                      continue
+                  expected, rel = parts[0], parts[1].lstrip("*")
+                  fp = pathlib.Path(rel)
+                  if not fp.is_file():
+                      errors.append(f"{manifest_path}: missing file: {rel}")
+                      continue
+                  actual = hashlib.sha256(fp.read_bytes()).hexdigest()
+                  if actual != expected:
+                      errors.append(f"{manifest_path}: hash mismatch: {rel} (expected {expected[:12]}, got {actual[:12]})")
+                  else:
+                      ok += 1
+              if errors:
+                  for e in errors:
+                      print("ERROR:", e)
+                  sys.exit(1)
+              print(f"{manifest_path}: OK ({ok} files verified)")
+              return ok
+
+          check_manifest("SHA256SUMS")
+          check_manifest("web/SHA256SUMS")
+          PY
+
+      - name: Verify SHA256SUMS with sha256sum (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sha256sum -c SHA256SUMS
+          sha256sum -c web/SHA256SUMS
+
+      - name: Run Suite 1 — test_bajrang_suite.py
+        run: python test_bajrang_suite.py
+
+      - name: Run Suite 2 — test_waves_1_to_10.py
+        run: python test_waves_1_to_10.py
+
+      - name: Run Suite 3 — test_sudharshan_native.py
+        run: python test_sudharshan_native.py
+
+      - name: Run Suite 4 — test_nebula_verification.py
+        run: python test_nebula_verification.py

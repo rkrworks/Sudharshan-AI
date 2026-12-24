@@ -1,9 +1,12 @@
 __pycache__/
 *.py[cod]
+*.pyc
+.pytest_cache/
 *.db
 *.sqlite
 *.sqlite3
 *.dpapi
+.env
 .env*
 .venv/
 .taste-skill/
@@ -14,6 +17,9 @@ index.backup.html
 index.old.html
 release_dist/
 dist/
+Exports and changes/
+phase*_changed.zip
+*.iso
 certificates/
 *.key
 *.pfx

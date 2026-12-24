@@ -794,10 +794,12 @@ class TestBajrangAuditRemediations(unittest.TestCase):
         self.assertEqual(tokens["radius"]["input_px"], 8)
         self.assertEqual(tokens["radius"]["cta_px"], 9999)
 
-        # 6. Asset hygiene: zero demo/lab/gallery HTML files in assets/ and web/assets/
-        for assets_root in (repo_root / "assets", repo_root / "web" / "assets"):
-            dead_html = [p for p in assets_root.rglob("*.html") if any(k in p.name.lower() for k in ("_lab", "demo", "gallery"))]
-            self.assertEqual(dead_html, [], f"Found unused demo/lab/gallery HTML files in {assets_root}: {dead_html}")
+        # 6. Asset hygiene: single source of truth in web/assets/ with zero demo/lab/gallery HTML files
+        self.assertFalse((repo_root / "assets").exists(), "Duplicate root assets/ directory must not exist; use web/assets/")
+        web_assets_root = repo_root / "web" / "assets"
+        self.assertTrue(web_assets_root.is_dir(), "Missing web/assets/ directory")
+        dead_html = [p for p in web_assets_root.rglob("*.html") if any(k in p.name.lower() for k in ("_lab", "demo", "gallery"))]
+        self.assertEqual(dead_html, [], f"Found unused demo/lab/gallery HTML files in {web_assets_root}: {dead_html}")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
